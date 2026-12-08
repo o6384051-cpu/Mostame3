@@ -136,22 +136,36 @@ function isArabicWordCharacter(value: string | undefined): boolean {
 }
 
 function classifyFoodMeaning(normalized: string): SymbolItem | null {
-  const notHungry = /(?:^|\s)(?:مش|موش|ماني|لست|ليس)\s+(?:جعان|جوعان|جائع|جائعة|جوعانة)(?:$|\s)/u.test(normalized);
+  // Arabic spelling normalization maps آكل/أاكل/اكل to common searchable forms.
+  const eatVerb = String.raw\`(?:هاكل|هآكل|حاكل|ااكل|اكل|اتناول|هتناول)\`;
+  const notHungry = new RegExp(
+    String.raw\`(?:^|\\s)(?:مش|موش|ماني|لست|ليس)\\s+(?:جعان|جوعان|جائع|جائعة|جوعانة)(?:$|\\s)\`,
+    "u",
+  ).test(normalized);
   if (notHungry) {
     return { id: "meaning-not-hungry", label: "لست جائعًا", icon: "🙂🍽️", category: "needs" };
   }
 
-  const futureRefusal = /(?:^|\s)(?:لن|مش|موش|ما)\s+(?:هاكل|حاكل|اكل|اتناول)(?:$|\s)/u.test(normalized);
+  const futureRefusal = new RegExp(
+    String.raw\`(?:^|\\s)(?:لن|مش|موش|ما)\\s+\${eatVerb}(?:$|\\s)\`,
+    "u",
+  ).test(normalized);
   if (futureRefusal) {
     return { id: "meaning-wont-eat", label: "لن آكل", icon: "🚫🍽️", category: "needs" };
   }
 
-  const doesNotWantFood = /(?:^|\s)(?:لا|مش|موش|ما)\s+(?:اريد|عايز|عاوزه)\s+(?:ان\s+)?(?:اكل|اتناول)(?:$|\s)/u.test(normalized);
+  const doesNotWantFood = new RegExp(
+    String.raw\`(?:^|\\s)(?:لا|مش|موش|ما)\\s+(?:اريد|عايز|عاوزه|عاوز)\\s+(?:ان\\s+)?\${eatVerb}(?:$|\\s)\`,
+    "u",
+  ).test(normalized);
   if (doesNotWantFood) {
     return { id: "meaning-no-eating", label: "لا أريد تناول الطعام", icon: "🚫🍽️", category: "needs" };
   }
 
-  const habitualNegation = /(?:^|\s)لا\s+(?:اكل|اتناول)(?:$|\s)/u.test(normalized);
+  const habitualNegation = new RegExp(
+    String.raw\`(?:^|\\s)لا\\s+\${eatVerb}(?:$|\\s)\`,
+    "u",
+  ).test(normalized);
   if (habitualNegation) {
     return { id: "meaning-do-not-eat", label: "لا أتناول الطعام", icon: "🚫🍽️", category: "needs" };
   }
