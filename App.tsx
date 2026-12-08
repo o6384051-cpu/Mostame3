@@ -75,8 +75,10 @@ export default function App() {
   const [sentence, setSentence] = useState<string[]>([]);
   const [typedText, setTypedText] = useState("");
   const [activeCategory, setActiveCategory] = useState<SymbolCategory>("people");
-  const [mode, setMode] = useState<"compose" | "listen">("compose");
+  const [mode, setMode] = useState<"compose" | "reply">("compose");
   const [transcript, setTranscript] = useState("");
+  const [replyText, setReplyText] = useState("");
+  const [conversation, setConversation] = useState<{ speaker: string; text: string }[]>([]);
   const [listening, setListening] = useState(false);
   const [search, setSearch] = useState("");
   const [spokenMatches, setSpokenMatches] = useState<SymbolItem[]>([]);
@@ -87,6 +89,7 @@ export default function App() {
     const spoken = event.results?.[0]?.transcript ?? "";
     if (spoken) {
       setTranscript(spoken);
+      setReplyText(spoken);
       const normalized = spoken.toLocaleLowerCase("ar-EG").replace(/[،.!؟?؛]/g, " ");
       const matches = symbols.filter((item) => normalized.includes(item.label.toLocaleLowerCase("ar-EG")));
       const unique = matches.filter((item, index) => matches.findIndex((candidate) => candidate.id === item.id) === index);
@@ -145,6 +148,29 @@ export default function App() {
   const stopListening = () => ExpoSpeechRecognitionModule.stop();
 
   const addSymbol = (item: SymbolItem) => setSentence((current) => [...current, item.label]);
+  const addReplyToConversation = () => {
+    const cleanReply = replyText.trim();
+    if (!cleanReply) {
+      Alert.alert("لا يوجد رد بعد", "اكتب الرد أو استخدم الميكروفون أولًا.");
+      return;
+    }
+    setConversation((current) => [...current, { speaker: "الطرف الآخر", text: cleanReply }]);
+    setReplyText("");
+    setTranscript("");
+    setSpokenMatches([]);
+  };
+  const replySymbols = symbols.filter((item) => {
+    const text = replyText.toLocaleLowerCase("ar-EG");
+    const words: Record<string, string[]> = {
+      water: ["مياه", "عطشان", "اشرب"], food: ["أكل", "جوعان", "جائع", "وجبة"],
+      help: ["ساعد", "مساعدة", "الحقني"], pain: ["وجع", "ألم", "بتوجع", "يوجع"],
+      happy: ["فرحان", "مبسوط", "سعيد"], sad: ["زعلان", "حزين", "مضايق"],
+      yes: ["أيوه", "أجل", "تمام", "موافق"], no: ["مش", "لأ", "لا", "رافض"],
+      doctor: ["دكتور", "طبيب"], hospital: ["مستشفى", "طوارئ"],
+      bathroom: ["دورة المياه", "الحمام"], thank: ["متشكر", "متشكرة", "أشكرك"],
+    };
+    return text.includes(item.label) || (words[item.id] || []).some((word) => text.includes(word));
+  }).slice(0, 10);
   const fullMessage = [sentenceText, typedText.trim()].filter(Boolean).join(" ");
 
   return (
@@ -169,8 +195,8 @@ export default function App() {
           <Pressable onPress={() => setMode("compose")} style={[styles.modeButton, mode === "compose" && styles.modeActive]}>
             <Text style={[styles.modeText, mode === "compose" && styles.modeTextActive]}>🧩  كوّن جملتك</Text>
           </Pressable>
-          <Pressable onPress={() => setMode("listen")} style={[styles.modeButton, mode === "listen" && styles.modeActive]}>
-            <Text style={[styles.modeText, mode === "listen" && styles.modeTextActive]}>🎙️  استمع للطرف الآخر</Text>
+          <Pressable onPress={() => setMode("reply")} style={[styles.modeButton, mode === "reply" && styles.modeActive]}>
+            <Text style={[styles.modeText, mode === "reply" && styles.modeTextActive]}>💬  رد الطرف الآخر</Text>
           </Pressable>
         </View>
 
@@ -235,32 +261,44 @@ export default function App() {
           </>
         ) : (
           <View style={styles.listenCard}>
-            <Text style={styles.listenIcon}>🎙️</Text>
-            <Text style={styles.listenTitle}>دع الطرف الآخر يتحدث</Text>
-            <Text style={styles.listenDescription}>اضغط زر الميكروفون، وسنحاول تحويل الكلام العربي إلى نص على الشاشة.</Text>
+            <Text style={styles.listenIcon}>💬</Text>
+            <Text style={styles.listenTitle}>الطرف الآخر يرد الآن</Text>
+            <Text style={styles.listenDescription}>يمكنه كتابة رده أو التحدث، وسيظهر للشخص غير الناطق كنص ورموز مقترحة. الاقتراحات مساعدة وليست تفسيرًا مؤكدًا للمعنى.</Text>
+            <TextInput value={replyText} onChangeText={setReplyText} placeholder="اكتب رد الطرف الآخر هنا..." placeholderTextColor="#8A9691" multiline textAlign="right" style={[styles.textInput, styles.replyInput]} />
             <Pressable onPress={listening ? stopListening : startListening} style={[styles.micButton, listening && styles.micActive]}>
-              <Text style={styles.micButtonText}>{listening ? "■  إيقاف الاستماع" : "🎙️  ابدأ الاستماع"}</Text>
+              <Text style={styles.micButtonText}>{listening ? "■  إيقاف الاستماع" : "🎙️  أو تحدث باستخدام الميكروفون"}</Text>
             </Pressable>
             <View style={styles.transcriptBox}>
-              <Text style={styles.sentenceLabel}>الكلام الذي تم التعرف عليه</Text>
-              <Text style={styles.transcriptText}>{transcript || "سيظهر الكلام هنا بعد الاستماع..."}</Text>
+              <Text style={styles.sentenceLabel}>الرد الذي سيشاهده الطرف الآخر</Text>
+              <Text style={styles.transcriptText}>{replyText || transcript || "اكتب الرد أو ابدأ الاستماع..."}</Text>
             </View>
-            {spokenMatches.length > 0 ? (
+            {replySymbols.length > 0 ? (
               <View style={styles.matchesPanel}>
-                <Text style={styles.matchesTitle}>رموز مرتبطة بالكلام</Text>
-                <Text style={styles.matchesHint}>هذه اقتراحات مبنية على الكلمات التي تعرّف عليها الهاتف، ويمكنك إضافتها إلى جملتك.</Text>
+                <Text style={styles.matchesTitle}>رموز قد تساعد على فهم الرد</Text>
+                <Text style={styles.matchesHint}>يمكن مراجعة النص والرموز معًا؛ لا تختزل هذه الرموز معنى الجملة بالكامل.</Text>
                 <View style={styles.matchRow}>
-                  {spokenMatches.map((item) => (
-                    <Pressable key={item.id} onPress={() => { setSentence((current) => [...current, item.label]); setMode("compose"); }} style={styles.matchChip}>
-                      <Text style={styles.matchIcon}>{item.icon}</Text>
-                      <Text style={styles.matchLabel}>{item.label}</Text>
-                      <Text style={styles.matchAdd}>＋</Text>
-                    </Pressable>
+                  {replySymbols.map((item) => (
+                    <View key={item.id} style={styles.matchChip}><Text style={styles.matchIcon}>{item.icon}</Text><Text style={styles.matchLabel}>{item.label}</Text></View>
                   ))}
                 </View>
               </View>
             ) : null}
+            <Pressable onPress={addReplyToConversation} style={[styles.speakButton, styles.replySend]}>
+              <Text style={styles.speakButtonText}>إضافة الرد إلى المحادثة</Text>
+            </Pressable>
             <Text style={styles.privacyNote}>لا يحفظ مستمع التسجيلات الصوتية في هذه النسخة. قد تعتمد خدمة تحويل الكلام إلى نص على خدمة التعرف المتاحة في جهازك.</Text>
+          </View>
+        )}
+        {conversation.length > 0 ? (
+          <View style={styles.historyCard}>
+            <Text style={styles.sectionTitle}>سجل المحادثة على هذا الهاتف</Text>
+            {conversation.map((entry, index) => (
+              <View key={String(index)} style={styles.historyItem}>
+                <Text style={styles.historySpeaker}>{entry.speaker}</Text>
+                <Text style={styles.historyText}>{entry.text}</Text>
+              </View>
+            ))}
+            <Pressable onPress={() => setConversation([])} style={styles.clearHistory}><Text style={styles.smallButtonText}>مسح سجل المحادثة</Text></Pressable>
           </View>
         )}
 
@@ -328,6 +366,13 @@ const styles = StyleSheet.create({
   micButtonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
   transcriptBox: { width: "100%", backgroundColor: "#F5F8F6", borderRadius: 15, padding: 15, marginTop: 18, minHeight: 100 },
   transcriptText: { color: "#173D34", fontSize: 19, textAlign: "right", lineHeight: 30 },
+  replyInput: { width: "100%", marginBottom: 12, minHeight: 90 },
+  replySend: { width: "100%", marginTop: 14 },
+  historyCard: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 16, borderWidth: 1, borderColor: "#E2EAE5", marginBottom: 20 },
+  historyItem: { backgroundColor: "#F3F7F4", borderRadius: 13, padding: 12, marginTop: 9 },
+  historySpeaker: { color: "#176B58", fontSize: 12, fontWeight: "800", textAlign: "right" },
+  historyText: { color: "#173D34", fontSize: 16, textAlign: "right", lineHeight: 25, marginTop: 4 },
+  clearHistory: { alignSelf: "flex-start", marginTop: 12, padding: 10, backgroundColor: "#EDF3EF", borderRadius: 10 },
   matchesPanel: { width: "100%", marginTop: 14, backgroundColor: "#F0F7F2", borderRadius: 15, padding: 13 },
   matchesTitle: { color: "#176B58", fontSize: 15, fontWeight: "800", textAlign: "right" },
   matchesHint: { color: "#6D8178", fontSize: 12, textAlign: "right", lineHeight: 19, marginTop: 4, marginBottom: 10 },
