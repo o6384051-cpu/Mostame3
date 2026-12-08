@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
   Pressable,
+  Vibration,
   View,
 } from "react-native";
 import * as Speech from "expo-speech";
@@ -118,6 +119,8 @@ export default function App() {
       return;
     }
     try {
+      // A short tactile pulse confirms that the speak action was pressed.
+      Vibration.vibrate(70);
       await Speech.stop();
       Speech.speak(cleanText, { language: "ar-EG", rate: 0.88, pitch: 1.0 });
     } catch {
