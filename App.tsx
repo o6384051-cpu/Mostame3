@@ -186,12 +186,15 @@ function deriveSpeechSymbols(spoken: string): SymbolItem[] {
     const meaningPosition = normalized.search(/اكل|جعان|جوعان|جائع|اتناول/u);
     ordered.push({ item: foodMeaning, position: meaningPosition < 0 ? 0 : meaningPosition });
   }
-  const negationPattern = foodMeaning ? /(?!) /g : /(?:^|\s)(مش|موش|مافيش|مفيش|ليس|لا|لم|لن)(?=\s)/g;
+  const negationPattern = /(?:^|\s)(مش|موش|مافيش|مفيش|ليس|لا|لم|لن)(?=\s)/g;
   for (const match of matches) {
     const prefix = normalized.slice(Math.max(0, match.position - 24), match.position);
     let negation: RegExpExecArray | null;
     let lastNegation: RegExpExecArray | null = null;
-    while ((negation = negationPattern.exec(prefix)) !== null) lastNegation = negation;
+    if (!foodMeaning) {
+      negationPattern.lastIndex = 0;
+      while ((negation = negationPattern.exec(prefix)) !== null) lastNegation = negation;
+    }
     if (lastNegation) {
       const negationLabel = lastNegation[1];
       const negationPosition = Math.max(0, match.position - 24) + lastNegation.index;
