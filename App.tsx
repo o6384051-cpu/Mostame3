@@ -107,7 +107,7 @@ function deriveSpeechSymbols(spoken: string): SymbolItem[] {
       aliases.some((word) => normalized.includes(word));
   });
   const unique = matches.filter((item, index) => matches.findIndex((candidate) => candidate.id === item.id) === index);
-  const nameMatch = spoken.match(/(?:أنا\\s*)?اسمي\\s+([\\p{L}]+)/u);
+  const nameMatch = spoken.match(/(?:أنا\s*)?اسمي\s+([\p{L}]+)/u);
   if (nameMatch?.[1]) {
     unique.unshift({ id: "spoken-name", label: "الاسم: " + nameMatch[1], icon: "👤", category: "people" });
   }
@@ -370,6 +370,9 @@ export default function App() {
               <Text style={styles.profileGroup}>معلومات عامة</Text>
               <TextInput value={profileName} onChangeText={setProfileName} placeholder="الاسم الذي ترغب في إظهاره" placeholderTextColor="#8A9691" textAlign="right" style={styles.profileInput} />
               <TextInput value={profileCountry} onChangeText={setProfileCountry} placeholder="بلدي (اختياري، مثل مصر أو السعودية)" placeholderTextColor="#8A9691" textAlign="right" style={styles.profileInput} />
+              <Pressable onPress={() => speak([profileName.trim() ? "اسمي " + profileName.trim() : "", profileCountry.trim() ? "أنا من " + profileCountry.trim() : ""].filter(Boolean).join(". "))} style={[styles.speakButton, { marginTop: 10, minHeight: 48 }]}>
+                <Text style={styles.speakButtonText}>🔊  عرّف بنفسي</Text>
+              </Pressable>
               <Text style={styles.profileGroup}>معلومات اختيارية</Text>
               <TextInput value={communicationNote} onChangeText={setCommunicationNote} placeholder="أفضل طريقة للتواصل معي (اختياري)" placeholderTextColor="#8A9691" textAlign="right" multiline style={styles.profileInput} />
               <Text style={styles.profileGroup}>معلومات حساسة — لا تُنطق تلقائيًا</Text>
