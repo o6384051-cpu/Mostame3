@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "مستمع",
+    "slug": "mostame3",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "يستخدم مستمع الميكروفون لتحويل كلام الطرف الآخر إلى نص.",
+        "NSSpeechRecognitionUsageDescription": "يستخدم مستمع التعرف على الكلام لعرض ما يقوله الطرف الآخر."
+      }
+    },
+    "android": {
+      "package": "com.mostame3.app",
+      "permissions": [
+        "RECORD_AUDIO",
+        "INTERNET"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "اسمح لمستمع باستخدام الميكروفون لفهم كلام الطرف الآخر.",
+          "speechRecognitionPermission": "اسمح لمستمع بتحويل الكلام إلى نص."
+        }
+      ]
+    ]
+  }
+}
