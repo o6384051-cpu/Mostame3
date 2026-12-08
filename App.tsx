@@ -192,6 +192,31 @@ function classifyCommonMeaning(normalized: string): SymbolItem | null {
   return patterns.find(({ pattern }) => pattern.test(normalized))?.item ?? null;
 }
 
+type ConversationHelp = { title: string; suggestions: string[] };
+
+function getConversationHelp(spoken: string): ConversationHelp {
+  const text = normalizeArabic(spoken);
+  if (/(?:اسمك|اسم حضرتك|اسمك ايه|اسمك ايه)/u.test(text)) {
+    return { title: "الشخص يسألك عن اسمك", suggestions: ["اسمي ...", "أفضل عدم ذكر اسمي"] };
+  }
+  if (/(?:من اين|منين|انت من|حضرتك من)/u.test(text)) {
+    return { title: "الشخص يسألك عن بلدك أو أصلك", suggestions: ["أنا من مصر", "أنا من بلد أخرى", "أفضل عدم الإجابة"] };
+  }
+  if (/(?:فين|اين|مكانك|رايح فين|عايز تروح فين)/u.test(text)) {
+    return { title: "الشخص يسألك عن المكان أو الوجهة", suggestions: ["أنا هنا", "أريد الذهاب إلى المنزل", "أحتاج مساعدة في تحديد المكان"] };
+  }
+  if (/(?:مطعم|اكل|طعام|جعان|جوعان|تاكل|تشرب)/u.test(text)) {
+    return { title: "الكلام عن الطعام أو الشراب", suggestions: ["نعم، أريد الطعام", "لا، شكرًا", "أريد ماء"] };
+  }
+  if (/(?:يمين|يسار|شمال|اتجاه|طريق|شارع|إشارة|اشارة)/u.test(text)) {
+    return { title: "الشخص يشرح لك طريقًا أو اتجاهًا", suggestions: ["من فضلك أشر لي إلى الطريق", "لم أفهم، أعد الشرح ببطء", "شكرًا، فهمت"] };
+  }
+  if (/(?:محتاج|تحتاج|عايز|تريد|هل تريد|هل تحتاج)/u.test(text)) {
+    return { title: "الشخص يسألك عمّا تريده أو تحتاجه", suggestions: ["نعم، أحتاج مساعدة", "لا، شكرًا", "أريد أن أشرح لك"] };
+  }
+  return { title: "مساعدة في الرد", suggestions: ["نعم", "لا", "لم أفهم، أعد من فضلك", "تحدث ببطء من فضلك"] };
+}
+
 function deriveSpeechSymbols(spoken: string): SymbolItem[] {
   const normalized = normalizeArabic(spoken);
   const foodMeaning = classifyFoodMeaning(normalized);
@@ -284,6 +309,7 @@ export default function App() {
   const [communicationNote, setCommunicationNote] = useState("");
   const [medicalNote, setMedicalNote] = useState("");
   const [emergencyContact, setEmergencyContact] = useState("");
+  const [conversationHelp, setConversationHelp] = useState<ConversationHelp | null>(null);
 
   useSpeechRecognitionEvent("start", () => setListening(true));
   useSpeechRecognitionEvent("end", () => setListening(false));
@@ -293,6 +319,7 @@ export default function App() {
       setTranscript(spoken);
       setReplyText(spoken);
       setSpokenMatches(deriveSpeechSymbols(spoken));
+      setConversationHelp(getConversationHelp(spoken));
     }
   });
   useSpeechRecognitionEvent("error", (event) => {
@@ -335,6 +362,7 @@ export default function App() {
       }
       setTranscript("");
       setSpokenMatches([]);
+      setConversationHelp(null);
       ExpoSpeechRecognitionModule.start({
         lang: "ar-EG",
         interimResults: true,
@@ -359,6 +387,7 @@ export default function App() {
     setReplyText("");
     setTranscript("");
     setSpokenMatches([]);
+    setConversationHelp(null);
   };
   const replySymbols = useMemo(() => deriveSpeechSymbols(replyText || transcript), [replyText, transcript]);
   const fullMessage = [sentenceText, typedText.trim()].filter(Boolean).join(" ");
@@ -480,6 +509,19 @@ export default function App() {
               <Text style={styles.sentenceLabel}>الرد الذي سيشاهده الطرف الآخر</Text>
               <Text style={styles.transcriptText}>{replyText || transcript || "اكتب الرد أو ابدأ الاستماع..."}</Text>
             </View>
+            {conversationHelp ? (
+              <View style={styles.conversationHelp}>
+                <Text style={styles.conversationHelpTitle}>🧠 {conversationHelp.title}</Text>
+                <Text style={styles.matchesHint}>دي اقتراحات تساعدك ترد. اختار رد وعدّله قبل ما تنطقه.</Text>
+                <View style={styles.suggestionRow}>
+                  {conversationHelp.suggestions.map((suggestion) => (
+                    <Pressable key={suggestion} onPress={() => { setTypedText(suggestion); setSentence([]); setMode("compose"); }} style={styles.suggestionChip}>
+                      <Text style={styles.suggestionText}>{suggestion}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
             {replySymbols.length > 0 ? (
               <View style={styles.matchesPanel}>
                 <Text style={styles.matchesTitle}>رموز قد تساعد على فهم الرد</Text>
@@ -611,6 +653,11 @@ const styles = StyleSheet.create({
   historyText: { color: "#173D34", fontSize: 16, textAlign: "right", lineHeight: 25, marginTop: 4 },
   clearHistory: { alignSelf: "flex-start", marginTop: 12, padding: 10, backgroundColor: "#EDF3EF", borderRadius: 10 },
   matchesPanel: { width: "100%", marginTop: 14, backgroundColor: "#F0F7F2", borderRadius: 15, padding: 13 },
+  conversationHelp: { width: "100%", marginTop: 14, backgroundColor: "#FFF8E8", borderRadius: 15, padding: 13, borderWidth: 1, borderColor: "#F0E2BD" },
+  conversationHelpTitle: { color: "#76551A", fontSize: 15, fontWeight: "800", textAlign: "right" },
+  suggestionRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, marginTop: 8 },
+  suggestionChip: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E8D7AE", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  suggestionText: { color: "#5C4A27", fontSize: 13, fontWeight: "700", textAlign: "right" },
   matchesTitle: { color: "#176B58", fontSize: 15, fontWeight: "800", textAlign: "right" },
   matchesHint: { color: "#6D8178", fontSize: 12, textAlign: "right", lineHeight: 19, marginTop: 4, marginBottom: 10 },
   matchRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
