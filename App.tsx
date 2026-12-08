@@ -194,25 +194,30 @@ function classifyCommonMeaning(normalized: string): SymbolItem | null {
 
 type ConversationHelp = { title: string; suggestions: string[] };
 
-function getConversationHelp(spoken: string): ConversationHelp {
+function getConversationHelp(spoken: string, profileName: string, profileCountry: string): ConversationHelp {
   const text = normalizeArabic(spoken);
-  if (/(?:اسمك|اسم حضرتك|اسمك ايه|اسمك ايه)/u.test(text)) {
-    return { title: "الشخص يسألك عن اسمك", suggestions: ["اسمي ...", "أفضل عدم ذكر اسمي"] };
+  if (/(?:اسمك|اسم حضرتك|اسمك ايه|اسم حضرتك ايه)/u.test(text)) {
+    const name = profileName.trim();
+    return { title: "الشخص يسألك عن اسمك", suggestions: name ? ["اسمي " + name, "أفضل عدم ذكر اسمي"] : ["أريد أن أذكر اسمي", "أفضل عدم ذكر اسمي"] };
   }
-  if (/(?:من اين|منين|انت من|حضرتك من)/u.test(text)) {
-    return { title: "الشخص يسألك عن بلدك أو أصلك", suggestions: ["أنا من مصر", "أنا من بلد أخرى", "أفضل عدم الإجابة"] };
+  if (/(?:من اين|منين|انت من|حضرتك من|بلدك)/u.test(text)) {
+    const country = profileCountry.trim();
+    return { title: "الشخص يسألك عن بلدك أو أصلك", suggestions: country ? ["أنا من " + country, "أفضل عدم الإجابة"] : ["أنا من مصر", "أنا من بلد أخرى", "أفضل عدم الإجابة"] };
   }
-  if (/(?:فين|اين|مكانك|رايح فين|عايز تروح فين)/u.test(text)) {
+  if (/(?:فين|اين|مكانك|رايح فين|عايز تروح فين|تريد الذهاب)/u.test(text)) {
     return { title: "الشخص يسألك عن المكان أو الوجهة", suggestions: ["أنا هنا", "أريد الذهاب إلى المنزل", "أحتاج مساعدة في تحديد المكان"] };
   }
-  if (/(?:مطعم|اكل|طعام|جعان|جوعان|تاكل|تشرب)/u.test(text)) {
-    return { title: "الكلام عن الطعام أو الشراب", suggestions: ["نعم، أريد الطعام", "لا، شكرًا", "أريد ماء"] };
+  if (/(?:مطعم|اكل|طعام|جعان|جوعان|تاكل|تشرب|مياه|ماء)/u.test(text)) {
+    return { title: "الكلام عن الطعام أو الشراب", suggestions: ["نعم، أريد الطعام", "لا، شكرًا", "أريد ماء", "لا أريد شيئًا الآن"] };
   }
   if (/(?:يمين|يسار|شمال|اتجاه|طريق|شارع|إشارة|اشارة)/u.test(text)) {
     return { title: "الشخص يشرح لك طريقًا أو اتجاهًا", suggestions: ["من فضلك أشر لي إلى الطريق", "لم أفهم، أعد الشرح ببطء", "شكرًا، فهمت"] };
   }
-  if (/(?:محتاج|تحتاج|عايز|تريد|هل تريد|هل تحتاج)/u.test(text)) {
+  if (/(?:محتاج|تحتاج|عايز|تريد|هل تريد|هل تحتاج|تحب)/u.test(text)) {
     return { title: "الشخص يسألك عمّا تريده أو تحتاجه", suggestions: ["نعم، أحتاج مساعدة", "لا، شكرًا", "أريد أن أشرح لك"] };
+  }
+  if (/(?:هل|ممكن|تقدر|تستطيع)/u.test(text) || spoken.includes("؟") || spoken.includes("?")) {
+    return { title: "يبدو أن الشخص يسألك سؤالًا", suggestions: ["نعم", "لا", "لست متأكدًا", "من فضلك أعد السؤال بطريقة أبسط"] };
   }
   return { title: "مساعدة في الرد", suggestions: ["نعم", "لا", "لم أفهم، أعد من فضلك", "تحدث ببطء من فضلك"] };
 }
@@ -319,7 +324,7 @@ export default function App() {
       setTranscript(spoken);
       setReplyText(spoken);
       setSpokenMatches(deriveSpeechSymbols(spoken));
-      setConversationHelp(getConversationHelp(spoken));
+      setConversationHelp(getConversationHelp(spoken, profileName, profileCountry));
     }
   });
   useSpeechRecognitionEvent("error", (event) => {
