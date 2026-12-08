@@ -83,6 +83,11 @@ export default function App() {
   const [listening, setListening] = useState(false);
   const [search, setSearch] = useState("");
   const [spokenMatches, setSpokenMatches] = useState<SymbolItem[]>([]);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileName, setProfileName] = useState("");
+  const [communicationNote, setCommunicationNote] = useState("");
+  const [medicalNote, setMedicalNote] = useState("");
+  const [emergencyContact, setEmergencyContact] = useState("");
 
   useSpeechRecognitionEvent("start", () => setListening(true));
   useSpeechRecognitionEvent("end", () => setListening(false));
@@ -175,6 +180,24 @@ export default function App() {
     return text.includes(item.label) || (words[item.id] || []).some((word) => text.includes(word));
   }).slice(0, 10);
   const fullMessage = [sentenceText, typedText.trim()].filter(Boolean).join(" ");
+  const confirmSensitiveSpeech = () => {
+    const sensitiveDetails = [
+      medicalNote.trim() ? "معلومة صحية: " + medicalNote.trim() : "",
+      emergencyContact.trim() ? "جهة اتصال للطوارئ: " + emergencyContact.trim() : "",
+    ].filter(Boolean);
+    if (sensitiveDetails.length === 0) {
+      Alert.alert("لا توجد بيانات حساسة", "أضف المعلومات التي تريد مشاركتها عند الحاجة.");
+      return;
+    }
+    Alert.alert(
+      "تأكيد نطق معلومات خاصة",
+      "هذه المعلومات حساسة، وسيتم نطقها بصوت مسموع وقد يسمعها من حولك. هل تريد المتابعة؟",
+      [
+        { text: "إلغاء", style: "cancel" },
+        { text: "نعم، انطقها", onPress: () => { Vibration.vibrate(70); void speak(sensitiveDetails.join(". ")); } },
+      ]
+    );
+  };
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -305,6 +328,31 @@ export default function App() {
           </View>
         )}
 
+        <View style={styles.profileCard}>
+          <Pressable onPress={() => setProfileOpen((value) => !value)} style={styles.profileHeader}>
+            <View>
+              <Text style={styles.profileTitle}>ملفي وخصوصيتي</Text>
+              <Text style={styles.profileSubtitle}>تحكم فيما يمكن قوله أو مشاركته</Text>
+            </View>
+            <Text style={styles.profileToggle}>{profileOpen ? "إخفاء −" : "فتح ＋"}</Text>
+          </Pressable>
+          {profileOpen ? (
+            <View>
+              <Text style={styles.profileGroup}>معلومات عامة</Text>
+              <TextInput value={profileName} onChangeText={setProfileName} placeholder="الاسم الذي ترغب في إظهاره" placeholderTextColor="#8A9691" textAlign="right" style={styles.profileInput} />
+              <Text style={styles.profileGroup}>معلومات اختيارية</Text>
+              <TextInput value={communicationNote} onChangeText={setCommunicationNote} placeholder="أفضل طريقة للتواصل معي (اختياري)" placeholderTextColor="#8A9691" textAlign="right" multiline style={styles.profileInput} />
+              <Text style={styles.profileGroup}>معلومات حساسة — لا تُنطق تلقائيًا</Text>
+              <TextInput value={medicalNote} onChangeText={setMedicalNote} placeholder="معلومة صحية تريد إتاحتها عند الضرورة" placeholderTextColor="#8A9691" textAlign="right" multiline style={styles.profileInput} />
+              <TextInput value={emergencyContact} onChangeText={setEmergencyContact} placeholder="رقم أو جهة اتصال للطوارئ" placeholderTextColor="#8A9691" textAlign="right" style={styles.profileInput} keyboardType="phone-pad" />
+              <Pressable onPress={confirmSensitiveSpeech} style={styles.sensitiveButton}>
+                <Text style={styles.sensitiveButtonText}>مراجعة ثم تأكيد نطق المعلومات الحساسة</Text>
+              </Pressable>
+              <Text style={styles.profilePrivacy}>هذه البيانات تبقى في ذاكرة الشاشة الحالية فقط في هذه النسخة، ولا تُرسل إلى خادم. أغلق التطبيق أو أعد تحميله لمسحها. لا تكتب معلومات لا ترغب في نطقها أمام الآخرين.</Text>
+            </View>
+          ) : null}
+        </View>
+
         <View style={styles.emergencyCard}>
           <Text style={styles.emergencyTitle}>🆘  تحتاج مساعدة عاجلة؟</Text>
           <Text style={styles.emergencyText}>اضغط لينطق الهاتف: «أحتاج مساعدة، اتصل بالطوارئ من فضلك»</Text>
@@ -385,6 +433,16 @@ const styles = StyleSheet.create({
   matchLabel: { color: "#294B3F", fontSize: 12, fontWeight: "700", marginTop: 3 },
   matchAdd: { color: "#176B58", fontSize: 14, fontWeight: "800" },
   privacyNote: { color: "#82928B", fontSize: 11, lineHeight: 18, textAlign: "center", marginTop: 14 },
+  profileCard: { backgroundColor: "#FFFFFF", borderRadius: 19, padding: 16, borderWidth: 1, borderColor: "#DCE8E0", marginBottom: 18 },
+  profileHeader: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", minHeight: 48 },
+  profileTitle: { color: "#173D34", fontSize: 18, fontWeight: "800", textAlign: "right" },
+  profileSubtitle: { color: "#71847B", fontSize: 12, textAlign: "right", marginTop: 4 },
+  profileToggle: { color: "#176B58", fontWeight: "800", fontSize: 14 },
+  profileGroup: { color: "#176B58", fontWeight: "800", fontSize: 14, textAlign: "right", marginTop: 15, marginBottom: 6 },
+  profileInput: { borderWidth: 1, borderColor: "#E2EAE5", borderRadius: 11, padding: 11, minHeight: 46, color: "#173D34", marginTop: 7, fontSize: 14 },
+  sensitiveButton: { backgroundColor: "#A64A3B", borderRadius: 12, minHeight: 48, paddingHorizontal: 12, alignItems: "center", justifyContent: "center", marginTop: 12 },
+  sensitiveButtonText: { color: "#FFFFFF", fontWeight: "800", textAlign: "center", fontSize: 13 },
+  profilePrivacy: { color: "#82928B", fontSize: 11, lineHeight: 18, textAlign: "right", marginTop: 10 },
   emergencyCard: { backgroundColor: "#FFF2EE", borderColor: "#F5D5CA", borderWidth: 1, borderRadius: 19, padding: 16, marginTop: 4 },
   emergencyTitle: { color: "#963F2D", fontSize: 17, fontWeight: "800", textAlign: "right" },
   emergencyText: { color: "#8E655B", textAlign: "right", lineHeight: 22, marginTop: 6, marginBottom: 12 },
