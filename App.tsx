@@ -104,7 +104,7 @@ const speechAliases: Record<string, string[]> = {
   happy: ["فرحان", "مبسوط", "سعيد", "سعيدة"],
   sad: ["زعلان", "حزين", "حزينة", "مضايق"],
   yes: ["أيوه", "ايوه", "أجل", "تمام", "موافق", "موافقة"],
-  no: ["لأ", "لا", "رافض", "مش", "مش موافق", "غير موافق", "مفيش", "مافيش", "ليس", "غير موجود"],
+  no: ["لأ", "لا", "رافض", "مش موافق", "غير موافق", "مفيش", "مافيش", "غير موجود"],
   restaurant: ["مطعم", "مطاعم"],
   egypt: ["مصر", "مصري", "مصرية"], saudi: ["السعودية", "سعودي", "سعودية"],
   jordan: ["الأردن", "اردني", "أردني", "أردنية"], uae: ["الإمارات", "اماراتي", "إماراتي"],
@@ -173,9 +173,29 @@ function classifyFoodMeaning(normalized: string): SymbolItem | null {
   return null;
 }
 
+
+function classifyCommonMeaning(normalized: string): SymbolItem | null {
+  const patterns: { pattern: RegExp; item: SymbolItem }[] = [
+    {
+      pattern: /(?:^|\s)(?:مش|موش|لا|لست|ليس)\s+(?:فاهم|فاهمة|افهم|أفهم)(?:$|\s)/u,
+      item: { id: "meaning-not-understood", label: "لا أفهم", icon: "🤷", category: "questions" },
+    },
+    {
+      pattern: /(?:^|\s)(?:انا\s+)?(?:تايه|تايهة|ضايع|ضايعة|تائه|تائهة)(?:$|\s)/u,
+      item: { id: "meaning-lost", label: "أنا تائه", icon: "🧭", category: "places" },
+    },
+    {
+      pattern: /(?:^|\s)(?:مش|موش|لا)\s+(?:قادر|قادرة)\s+(?:اتكلم|اتحدث|اتكلمش)(?:$|\s)/u,
+      item: { id: "meaning-cannot-speak", label: "لا أستطيع الكلام", icon: "🤐", category: "actions" },
+    },
+  ];
+  return patterns.find(({ pattern }) => pattern.test(normalized))?.item ?? null;
+}
+
 function deriveSpeechSymbols(spoken: string): SymbolItem[] {
   const normalized = normalizeArabic(spoken);
   const foodMeaning = classifyFoodMeaning(normalized);
+  const commonMeaning = classifyCommonMeaning(normalized);
   const matches = symbols
     .map((item) => {
       const aliases = [item.label, ...(speechAliases[item.id] || [])];
@@ -197,10 +217,13 @@ function deriveSpeechSymbols(spoken: string): SymbolItem[] {
         .filter((position) => position >= 0);
       return { item, position: positions.length ? Math.min(...positions) : -1 };
     })
-    .filter((match) => match.position >= 0 && !(foodMeaning && ["food", "no"].includes(match.item.id)))
+    .filter((match) => match.position >= 0 && !(foodMeaning && ["food", "no"].includes(match.item.id)) && !(commonMeaning && match.item.id === "no"))
     .sort((a, b) => a.position - b.position);
 
   const ordered: { item: SymbolItem; position: number }[] = [];
+  if (commonMeaning) {
+    ordered.push({ item: commonMeaning, position: Math.max(0, normalized.search(/فاهم|افهم|تايه|ضايع|قادر/u)) });
+  }
   if (foodMeaning) {
     const meaningPosition = normalized.search(/اكل|جعان|جوعان|جائع|اتناول/u);
     ordered.push({ item: foodMeaning, position: meaningPosition < 0 ? 0 : meaningPosition });
