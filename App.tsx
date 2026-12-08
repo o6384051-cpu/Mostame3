@@ -135,7 +135,7 @@ function deriveSpeechSymbols(spoken: string): SymbolItem[] {
   const unique = matches.filter(
     (item, index) => matches.findIndex((candidate) => candidate.id === item.id) === index
   );
-  const nameMatch = spoken.match(/(?:أنا\\s*)?اسمي\\s+([\\p{L}]+)/u);
+  const nameMatch = spoken.match(/(?:أنا\s*)?اسمي\s+([\p{L}]+)/u);
   if (nameMatch?.[1]) {
     unique.unshift({ id: "spoken-name", label: "الاسم: " + nameMatch[1], icon: "👤", category: "people" });
   }
