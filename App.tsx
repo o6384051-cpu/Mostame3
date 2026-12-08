@@ -94,8 +94,8 @@ const symbols: SymbolItem[] = [
 ];
 
 const speechAliases: Record<string, string[]> = {
-  food: ["أكل", "اكل", "طعام", "وجبة", "جوعان", "جائع"],
-  water: ["مياه", "ماء", "اشرب", "شرب", "عطشان"],
+  food: ["أكل", "اكل", "طعام", "وجبة", "جوعان", "جائع", "جعان", "عايز آكل", "نفسي في أكل"],
+  water: ["مياه", "ماء", "اشرب", "شرب", "عطشان", "عطشانة", "عايز أشرب", "محتاج مياه"],
   help: ["ساعد", "مساعدة", "الحقني", "محتاج مساعدة"],
   pain: ["وجع", "ألم", "الم", "بتوجع", "يوجع", "تعبان"],
   doctor: ["دكتور", "طبيب", "طبيبة"], hospital: ["مستشفى", "طوارئ"],
@@ -110,8 +110,8 @@ const speechAliases: Record<string, string[]> = {
   jordan: ["الأردن", "اردني", "أردني", "أردنية"], uae: ["الإمارات", "اماراتي", "إماراتي"],
   kuwait: ["الكويت", "كويتي", "كويتية"], syria: ["سوريا", "سوري", "سورية"],
   iraq: ["العراق", "عراقي", "عراقية"], palestine: ["فلسطين", "فلسطيني", "فلسطينية"],
-  right: ["يمين", "يمينك", "على اليمين"], left: ["يسار", "شمالك", "على اليسار"],
-  near: ["قريب", "بالقرب", "جنبك", "بجوار", "حدك"], straight: ["إلى الأمام", "على طول", "مستقيم", "قدام"],
+  right: ["يمين", "يمينك", "على اليمين", "ناحية اليمين", "يمينك"], left: ["يسار", "شمالك", "على اليسار", "ناحية الشمال", "شمالك"],
+  near: ["قريب", "بالقرب", "جنبك", "بجوار", "حدك", "على مقربة"], straight: ["إلى الأمام", "على طول", "مستقيم", "قدام"],
   "traffic-light": ["إشارة", "الإشارة", "إشارة المرور", "عند الإشارة"],
   market: ["السوق", "ماركت", "متجر"], pharmacy: ["صيدلية", "الصيدلية"],
   bus: ["أتوبيس", "حافلة", "باص"], taxi: ["تاكسي", "سيارة أجرة"],
@@ -150,9 +150,7 @@ function deriveSpeechSymbols(spoken: string): SymbolItem[] {
             if (position < 0) return -1;
             const before = normalized[position - 1];
             const after = normalized[position + phrase.length];
-            if (!isArabicWordCharacter(before) && !isArabicWordCharacter(after)) {
-              return position;
-            }
+            if (!isArabicWordCharacter(before) && !isArabicWordCharacter(after)) return position;
             from = position + 1;
           }
           return -1;
@@ -161,17 +159,43 @@ function deriveSpeechSymbols(spoken: string): SymbolItem[] {
       return { item, position: positions.length ? Math.min(...positions) : -1 };
     })
     .filter((match) => match.position >= 0)
-    .sort((a, b) => a.position - b.position)
-    .map((match) => match.item);
+    .sort((a, b) => a.position - b.position);
 
-  const unique = matches.filter(
-    (item, index) => matches.findIndex((candidate) => candidate.id === item.id) === index
-  );
+  const ordered: { item: SymbolItem; position: number }[] = [];
+  const negationPattern = /(?:^|\s)(مش|موش|مافيش|مفيش|ليس|لا|لم|لن)(?=\s)/g;
+  for (const match of matches) {
+    const prefix = normalized.slice(Math.max(0, match.position - 24), match.position);
+    let negation: RegExpExecArray | null;
+    let lastNegation: RegExpExecArray | null = null;
+    while ((negation = negationPattern.exec(prefix)) !== null) lastNegation = negation;
+    if (lastNegation) {
+      const negationLabel = lastNegation[1];
+      const negationPosition = Math.max(0, match.position - 24) + lastNegation.index;
+      ordered.push({
+        item: { id: "spoken-negation", label: negationLabel, icon: "🚫", category: "actions" },
+        position: negationPosition,
+      });
+    }
+    ordered.push(match);
+  }
+
+  ordered.sort((a, b) => a.position - b.position);
+  const unique: SymbolItem[] = [];
+  const seen = new Set<string>();
+  for (const entry of ordered) {
+    const key = entry.item.id === "spoken-negation"
+      ? "spoken-negation-" + entry.position
+      : entry.item.id;
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(entry.item);
+    }
+  }
   const nameMatch = spoken.match(/(?:أنا\s*)?اسمي\s+([\p{L}]+)/u);
   if (nameMatch?.[1]) {
     unique.unshift({ id: "spoken-name", label: "الاسم: " + nameMatch[1], icon: "👤", category: "people" });
   }
-  return unique.slice(0, 10);
+  return unique.slice(0, 12);
 }
 
 export default function App() {
