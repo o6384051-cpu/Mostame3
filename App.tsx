@@ -135,8 +135,28 @@ function isArabicWordCharacter(value: string | undefined): boolean {
   return Boolean(value && /[\p{L}\p{N}]/u.test(value));
 }
 
+function classifyFoodMeaning(normalized: string): SymbolItem | null {
+  const notHungry = /(?:^|\s)(?:مش|موش|ماني|لست|ليس)\s+(?:جعان|جوعان|جائع|جائعة|جوعانة)(?:$|\s)/u.test(normalized);
+  if (notHungry) {
+    return { id: "meaning-not-hungry", label: "لست جائعًا", icon: "🙂🍽️", category: "needs" };
+  }
+
+  const futureRefusal = /(?:^|\s)(?:لن|مش|موش|ما)\s+(?:هاكل|حاكل|اكل|اتناول)(?:$|\s)/u.test(normalized);
+  if (futureRefusal) {
+    return { id: "meaning-wont-eat", label: "لن آكل", icon: "🚫🍽️", category: "needs" };
+  }
+
+  const refusal = /(?:^|\s)(?:لا|مش|موش|ما)\s+(?:(?:اريد|عايز|عاوزه)\s+(?:ان\s+)?)?(?:اكل|اتناول)(?:$|\s)/u.test(normalized);
+  if (refusal) {
+    return { id: "meaning-no-eating", label: "لا أريد تناول الطعام", icon: "🚫🍽️", category: "needs" };
+  }
+
+  return null;
+}
+
 function deriveSpeechSymbols(spoken: string): SymbolItem[] {
   const normalized = normalizeArabic(spoken);
+  const foodMeaning = classifyFoodMeaning(normalized);
   const matches = symbols
     .map((item) => {
       const aliases = [item.label, ...(speechAliases[item.id] || [])];
@@ -158,11 +178,15 @@ function deriveSpeechSymbols(spoken: string): SymbolItem[] {
         .filter((position) => position >= 0);
       return { item, position: positions.length ? Math.min(...positions) : -1 };
     })
-    .filter((match) => match.position >= 0)
+    .filter((match) => match.position >= 0 && !(foodMeaning && ["food", "no"].includes(match.item.id)))
     .sort((a, b) => a.position - b.position);
 
   const ordered: { item: SymbolItem; position: number }[] = [];
-  const negationPattern = /(?:^|\s)(مش|موش|مافيش|مفيش|ليس|لا|لم|لن)(?=\s)/g;
+  if (foodMeaning) {
+    const meaningPosition = normalized.search(/اكل|جعان|جوعان|جائع|اتناول/u);
+    ordered.push({ item: foodMeaning, position: meaningPosition < 0 ? 0 : meaningPosition });
+  }
+  const negationPattern = foodMeaning ? /(?!) /g : /(?:^|\s)(مش|موش|مافيش|مفيش|ليس|لا|لم|لن)(?=\s)/g;
   for (const match of matches) {
     const prefix = normalized.slice(Math.max(0, match.position - 24), match.position);
     let negation: RegExpExecArray | null;
