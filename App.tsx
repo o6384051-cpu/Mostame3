@@ -79,12 +79,19 @@ export default function App() {
   const [transcript, setTranscript] = useState("");
   const [listening, setListening] = useState(false);
   const [search, setSearch] = useState("");
+  const [spokenMatches, setSpokenMatches] = useState<SymbolItem[]>([]);
 
   useSpeechRecognitionEvent("start", () => setListening(true));
   useSpeechRecognitionEvent("end", () => setListening(false));
   useSpeechRecognitionEvent("result", (event) => {
     const spoken = event.results?.[0]?.transcript ?? "";
-    if (spoken) setTranscript(spoken);
+    if (spoken) {
+      setTranscript(spoken);
+      const normalized = spoken.toLocaleLowerCase("ar-EG").replace(/[،.!؟?؛]/g, " ");
+      const matches = symbols.filter((item) => normalized.includes(item.label.toLocaleLowerCase("ar-EG")));
+      const unique = matches.filter((item, index) => matches.findIndex((candidate) => candidate.id === item.id) === index);
+      setSpokenMatches(unique.slice(0, 8));
+    }
   });
   useSpeechRecognitionEvent("error", (event) => {
     setListening(false);
@@ -97,7 +104,7 @@ export default function App() {
     return symbols.filter((item) => {
       const inCategory = item.category === activeCategory;
       const matches = !query || item.label.includes(query);
-      return inCategory && matches;
+      return (inCategory || Boolean(query)) && matches;
     });
   }, [activeCategory, search]);
 
@@ -123,6 +130,7 @@ export default function App() {
         return;
       }
       setTranscript("");
+      setSpokenMatches([]);
       ExpoSpeechRecognitionModule.start({
         lang: "ar-EG",
         interimResults: true,
@@ -237,6 +245,21 @@ export default function App() {
               <Text style={styles.sentenceLabel}>الكلام الذي تم التعرف عليه</Text>
               <Text style={styles.transcriptText}>{transcript || "سيظهر الكلام هنا بعد الاستماع..."}</Text>
             </View>
+            {spokenMatches.length > 0 ? (
+              <View style={styles.matchesPanel}>
+                <Text style={styles.matchesTitle}>رموز مرتبطة بالكلام</Text>
+                <Text style={styles.matchesHint}>هذه اقتراحات مبنية على الكلمات التي تعرّف عليها الهاتف، ويمكنك إضافتها إلى جملتك.</Text>
+                <View style={styles.matchRow}>
+                  {spokenMatches.map((item) => (
+                    <Pressable key={item.id} onPress={() => { setSentence((current) => [...current, item.label]); setMode("compose"); }} style={styles.matchChip}>
+                      <Text style={styles.matchIcon}>{item.icon}</Text>
+                      <Text style={styles.matchLabel}>{item.label}</Text>
+                      <Text style={styles.matchAdd}>＋</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
             <Text style={styles.privacyNote}>لا يحفظ مستمع التسجيلات الصوتية في هذه النسخة. قد تعتمد خدمة تحويل الكلام إلى نص على خدمة التعرف المتاحة في جهازك.</Text>
           </View>
         )}
@@ -305,6 +328,14 @@ const styles = StyleSheet.create({
   micButtonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
   transcriptBox: { width: "100%", backgroundColor: "#F5F8F6", borderRadius: 15, padding: 15, marginTop: 18, minHeight: 100 },
   transcriptText: { color: "#173D34", fontSize: 19, textAlign: "right", lineHeight: 30 },
+  matchesPanel: { width: "100%", marginTop: 14, backgroundColor: "#F0F7F2", borderRadius: 15, padding: 13 },
+  matchesTitle: { color: "#176B58", fontSize: 15, fontWeight: "800", textAlign: "right" },
+  matchesHint: { color: "#6D8178", fontSize: 12, textAlign: "right", lineHeight: 19, marginTop: 4, marginBottom: 10 },
+  matchRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
+  matchChip: { backgroundColor: "#FFFFFF", borderRadius: 12, borderWidth: 1, borderColor: "#D5E8DC", padding: 9, minWidth: 76, alignItems: "center" },
+  matchIcon: { fontSize: 23 },
+  matchLabel: { color: "#294B3F", fontSize: 12, fontWeight: "700", marginTop: 3 },
+  matchAdd: { color: "#176B58", fontSize: 14, fontWeight: "800" },
   privacyNote: { color: "#82928B", fontSize: 11, lineHeight: 18, textAlign: "center", marginTop: 14 },
   emergencyCard: { backgroundColor: "#FFF2EE", borderColor: "#F5D5CA", borderWidth: 1, borderRadius: 19, padding: 16, marginTop: 4 },
   emergencyTitle: { color: "#963F2D", fontSize: 17, fontWeight: "800", textAlign: "right" },
