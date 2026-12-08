@@ -17,7 +17,8 @@
       "package": "com.mostame3.app",
       "permissions": [
         "RECORD_AUDIO",
-        "INTERNET"
+        "INTERNET",
+        "VIBRATE"
       ]
     },
     "plugins": [
