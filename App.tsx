@@ -345,6 +345,19 @@ export default function App() {
   const [conversationHelp, setConversationHelp] = useState<ConversationHelp | null>(null);
   const [lastQuestion, setLastQuestion] = useState("");
 
+  const updateQuestionContext = (spoken: string) => {
+    const clean = spoken.trim();
+    if (!clean) return;
+    setLastQuestion((current) => {
+      if (current && isFollowUpUtterance(clean)) return current;
+      if (isQuestionUtterance(clean)) return clean.slice(0, 200);
+      if (current && isShortAnswer(clean)) return "";
+      // A new statement/topic ends the old question context.
+      if (current) return "";
+      return current;
+    });
+  };
+
   useSpeechRecognitionEvent("start", () => setListening(true));
   useSpeechRecognitionEvent("end", () => setListening(false));
   useSpeechRecognitionEvent("result", (event) => {
@@ -354,11 +367,7 @@ export default function App() {
       setReplyText(spoken);
       setSpokenMatches(deriveSpeechSymbols(spoken));
       setConversationHelp(getConversationHelp(spoken, profileName, profileCountry, lastQuestion));
-      if (isQuestionUtterance(spoken) && !isFollowUpUtterance(spoken)) {
-        setLastQuestion(spoken.slice(0, 200));
-      } else if (lastQuestion && isShortAnswer(spoken)) {
-        setLastQuestion("");
-      }
+      updateQuestionContext(spoken);
     }
   });
   useSpeechRecognitionEvent("error", (event) => {
@@ -423,11 +432,7 @@ export default function App() {
       return;
     }
     setConversation((current) => [...current, { speaker: "الطرف الآخر", text: cleanReply }]);
-    if (isQuestionUtterance(cleanReply) && !isFollowUpUtterance(cleanReply)) {
-      setLastQuestion(cleanReply.slice(0, 200));
-    } else if (lastQuestion && isShortAnswer(cleanReply)) {
-      setLastQuestion("");
-    }
+    updateQuestionContext(cleanReply);
     setReplyText("");
     setTranscript("");
     setSpokenMatches([]);
@@ -592,7 +597,7 @@ export default function App() {
                 <Text style={styles.historyText}>{entry.text}</Text>
               </View>
             ))}
-            <Pressable onPress={() => setConversation([])} style={styles.clearHistory}><Text style={styles.smallButtonText}>مسح سجل المحادثة</Text></Pressable>
+            <Pressable onPress={() => { setConversation([]); setLastQuestion(""); setConversationHelp(null); }} style={styles.clearHistory}><Text style={styles.smallButtonText}>مسح سجل المحادثة</Text></Pressable>
           </View>
         )}
 
