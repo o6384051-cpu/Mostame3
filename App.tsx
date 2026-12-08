@@ -194,8 +194,25 @@ function classifyCommonMeaning(normalized: string): SymbolItem | null {
 
 type ConversationHelp = { title: string; suggestions: string[] };
 
-function getConversationHelp(spoken: string, profileName: string, profileCountry: string): ConversationHelp {
+function isQuestionUtterance(spoken: string): boolean {
   const text = normalizeArabic(spoken);
+  return spoken.includes("؟") || spoken.includes("?") ||
+    /(?:^|\\s)(?:هل|فين|اين|منين|مين|ما|ماذا|ليه|لماذا|امتى|متى|ازاي|كيف|كام|كم)(?:$|\\s)/u.test(text);
+}
+
+function isShortAnswer(spoken: string): boolean {
+  const text = normalizeArabic(spoken);
+  return /^(?:ايوه|ايوا|اه|نعم|لا|لأ|لا شكرا|مش عارف|مش عارفه|مش متاكد|مش متاكده|تمام|موافق|موافقه)$/u.test(text);
+}
+
+function getConversationHelp(spoken: string, profileName: string, profileCountry: string, previousQuestion = ""): ConversationHelp {
+  const text = normalizeArabic(spoken);
+  if (previousQuestion.trim() && isShortAnswer(spoken)) {
+    return {
+      title: "ده رد على السؤال السابق: " + previousQuestion,
+      suggestions: [spoken.trim(), "أحتاج توضيحًا", "من فضلك أعد السؤال"],
+    };
+  }
   if (/(?:اسمك|اسم حضرتك|اسمك ايه|اسم حضرتك ايه)/u.test(text)) {
     const name = profileName.trim();
     return { title: "الشخص يسألك عن اسمك", suggestions: name ? ["اسمي " + name, "أفضل عدم ذكر اسمي"] : ["أريد أن أذكر اسمي", "أفضل عدم ذكر اسمي"] };
@@ -315,6 +332,7 @@ export default function App() {
   const [medicalNote, setMedicalNote] = useState("");
   const [emergencyContact, setEmergencyContact] = useState("");
   const [conversationHelp, setConversationHelp] = useState<ConversationHelp | null>(null);
+  const [lastQuestion, setLastQuestion] = useState("");
 
   useSpeechRecognitionEvent("start", () => setListening(true));
   useSpeechRecognitionEvent("end", () => setListening(false));
@@ -324,7 +342,12 @@ export default function App() {
       setTranscript(spoken);
       setReplyText(spoken);
       setSpokenMatches(deriveSpeechSymbols(spoken));
-      setConversationHelp(getConversationHelp(spoken, profileName, profileCountry));
+      setConversationHelp(getConversationHelp(spoken, profileName, profileCountry, lastQuestion));
+      if (isQuestionUtterance(spoken)) {
+        setLastQuestion(spoken);
+      } else if (lastQuestion && isShortAnswer(spoken)) {
+        setLastQuestion("");
+      }
     }
   });
   useSpeechRecognitionEvent("error", (event) => {
@@ -389,6 +412,7 @@ export default function App() {
       return;
     }
     setConversation((current) => [...current, { speaker: "الطرف الآخر", text: cleanReply }]);
+    if (isQuestionUtterance(cleanReply)) setLastQuestion(cleanReply);
     setReplyText("");
     setTranscript("");
     setSpokenMatches([]);
