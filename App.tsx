@@ -205,12 +205,23 @@ function isShortAnswer(spoken: string): boolean {
   return /^(?:ايوه|ايوا|اه|نعم|لا|لأ|لا شكرا|مش عارف|مش عارفه|مش متاكد|مش متاكده|تمام|موافق|موافقه)$/u.test(text);
 }
 
+function isFollowUpUtterance(spoken: string): boolean {
+  const text = normalizeArabic(spoken);
+  return /(?:يعني ايه|تقصد ايه|ممكن توضح|وضح اكتر|فين بالضبط|ازاي يعني|مش فاهم|مش فاهمه|مش واضح|اعد تاني|قول تاني|ببطء|ليه يعني)/u.test(text);
+}
+
 function getConversationHelp(spoken: string, profileName: string, profileCountry: string, previousQuestion = ""): ConversationHelp {
   const text = normalizeArabic(spoken);
   if (previousQuestion.trim() && isShortAnswer(spoken)) {
     return {
       title: "ده رد على السؤال السابق: " + previousQuestion,
       suggestions: [spoken.trim(), "أحتاج توضيحًا", "من فضلك أعد السؤال"],
+    };
+  }
+  if (previousQuestion.trim() && isFollowUpUtterance(spoken)) {
+    return {
+      title: "الشخص بيكمل كلامه عن السؤال السابق: " + previousQuestion,
+      suggestions: ["فهمت، شكرًا", "لم أفهم، وضّح أكثر", "من فضلك أشر لي", "أعد الكلام ببطء"],
     };
   }
   if (/(?:اسمك|اسم حضرتك|اسمك ايه|اسم حضرتك ايه)/u.test(text)) {
@@ -343,8 +354,8 @@ export default function App() {
       setReplyText(spoken);
       setSpokenMatches(deriveSpeechSymbols(spoken));
       setConversationHelp(getConversationHelp(spoken, profileName, profileCountry, lastQuestion));
-      if (isQuestionUtterance(spoken)) {
-        setLastQuestion(spoken);
+      if (isQuestionUtterance(spoken) && !isFollowUpUtterance(spoken)) {
+        setLastQuestion(spoken.slice(0, 200));
       } else if (lastQuestion && isShortAnswer(spoken)) {
         setLastQuestion("");
       }
@@ -412,7 +423,11 @@ export default function App() {
       return;
     }
     setConversation((current) => [...current, { speaker: "الطرف الآخر", text: cleanReply }]);
-    if (isQuestionUtterance(cleanReply)) setLastQuestion(cleanReply);
+    if (isQuestionUtterance(cleanReply) && !isFollowUpUtterance(cleanReply)) {
+      setLastQuestion(cleanReply.slice(0, 200));
+    } else if (lastQuestion && isShortAnswer(cleanReply)) {
+      setLastQuestion("");
+    }
     setReplyText("");
     setTranscript("");
     setSpokenMatches([]);
