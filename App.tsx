@@ -137,9 +137,9 @@ function isArabicWordCharacter(value: string | undefined): boolean {
 
 function classifyFoodMeaning(normalized: string): SymbolItem | null {
   // Arabic spelling normalization maps آكل/أاكل/اكل to common searchable forms.
-  const eatVerb = "(?:هاكل|هآكل|حاكل|ااكل|اكل|اتناول|هتناول)";
+  const eatVerb = "(?:هاكل|هآكل|حاكل|حآكل|ااكل|اكل|اتناول|هتناول|هآكلش)";
   const notHungry = new RegExp(
-    "(?:^|\\s)(?:مش|موش|ماني|لست|ليس)\\s+(?:جعان|جوعان|جائع|جائعة|جوعانة)(?:$|\\s)",
+    "(?:^|\\s)(?:مش|موش|ماني|لست|ليس)\\s+(?:جعان|جعانة|جوعان|جوعانة|جائع|جائعة)(?:$|\\s)",
     "u",
   ).test(normalized);
   if (notHungry) {
@@ -155,7 +155,7 @@ function classifyFoodMeaning(normalized: string): SymbolItem | null {
   }
 
   const doesNotWantFood = new RegExp(
-    "(?:^|\\s)(?:لا|مش|موش|ما)\\s+(?:اريد|عايز|عاوزه|عاوز)\\s+(?:ان\\s+)?" + eatVerb + "(?:$|\\s)",
+    "(?:^|\\s)(?:لا|مش|موش|ما)\\s+(?:اريد|عايز|عايزة|عاوزه|عاوز|نفسي)\\s+(?:ان\\s+)?" + eatVerb + "(?:$|\\s)",
     "u",
   ).test(normalized);
   if (doesNotWantFood) {
