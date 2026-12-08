@@ -78,6 +78,16 @@ const symbols: SymbolItem[] = [
   { id: "syria", label: "سوريا", icon: "🇸🇾", category: "places" },
   { id: "iraq", label: "العراق", icon: "🇮🇶", category: "places" },
   { id: "palestine", label: "فلسطين", icon: "🇵🇸", category: "places" },
+  { id: "restaurant", label: "مطعم", icon: "🍽️", category: "places" },
+  { id: "right", label: "يمين", icon: "➡️", category: "places" },
+  { id: "left", label: "يسار", icon: "⬅️", category: "places" },
+  { id: "near", label: "قريب", icon: "📍", category: "places" },
+  { id: "straight", label: "إلى الأمام", icon: "⬆️", category: "places" },
+  { id: "traffic-light", label: "إشارة المرور", icon: "🚦", category: "places" },
+  { id: "market", label: "السوق", icon: "🛒", category: "places" },
+  { id: "pharmacy", label: "الصيدلية", icon: "💊", category: "places" },
+  { id: "bus", label: "الحافلة", icon: "🚌", category: "places" },
+  { id: "taxi", label: "سيارة أجرة", icon: "🚕", category: "places" },
 ];
 
 const speechAliases: Record<string, string[]> = {
@@ -97,6 +107,11 @@ const speechAliases: Record<string, string[]> = {
   jordan: ["الأردن", "اردني", "أردني", "أردنية"], uae: ["الإمارات", "اماراتي", "إماراتي"],
   kuwait: ["الكويت", "كويتي", "كويتية"], syria: ["سوريا", "سوري", "سورية"],
   iraq: ["العراق", "عراقي", "عراقية"], palestine: ["فلسطين", "فلسطيني", "فلسطينية"],
+  right: ["يمين", "يمينك", "على اليمين"], left: ["يسار", "شمالك", "على اليسار"],
+  near: ["قريب", "بالقرب", "جنبك", "بجوار"], straight: ["إلى الأمام", "على طول", "مستقيم"],
+  "traffic-light": ["إشارة", "الإشارة", "إشارة المرور", "عند الإشارة"],
+  market: ["السوق", "ماركت", "متجر"], pharmacy: ["صيدلية", "الصيدلية"],
+  bus: ["أتوبيس", "حافلة", "باص"], taxi: ["تاكسي", "سيارة أجرة"],
 };
 
 function deriveSpeechSymbols(spoken: string): SymbolItem[] {
