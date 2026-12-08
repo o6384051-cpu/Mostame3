@@ -70,7 +70,49 @@ const symbols: SymbolItem[] = [
   { id: "wait", label: "انتظر", icon: "✋", category: "actions" },
   { id: "stop", label: "توقف", icon: "🛑", category: "actions" },
   { id: "thank", label: "شكرًا", icon: "🙏", category: "actions" },
+  { id: "egypt", label: "مصر", icon: "🇪🇬", category: "places" },
+  { id: "saudi", label: "السعودية", icon: "🇸🇦", category: "places" },
+  { id: "jordan", label: "الأردن", icon: "🇯🇴", category: "places" },
+  { id: "uae", label: "الإمارات", icon: "🇦🇪", category: "places" },
+  { id: "kuwait", label: "الكويت", icon: "🇰🇼", category: "places" },
+  { id: "syria", label: "سوريا", icon: "🇸🇾", category: "places" },
+  { id: "iraq", label: "العراق", icon: "🇮🇶", category: "places" },
+  { id: "palestine", label: "فلسطين", icon: "🇵🇸", category: "places" },
 ];
+
+const speechAliases: Record<string, string[]> = {
+  food: ["مطعم", "مطاعم", "أكل", "اكل", "طعام", "وجبة", "جوعان", "جائع"],
+  water: ["مياه", "ماء", "اشرب", "شرب", "عطشان"],
+  help: ["ساعد", "مساعدة", "الحقني", "محتاج مساعدة"],
+  pain: ["وجع", "ألم", "الم", "بتوجع", "يوجع", "تعبان"],
+  doctor: ["دكتور", "طبيب", "طبيبة"], hospital: ["مستشفى", "طوارئ"],
+  bathroom: ["دورة المياه", "الحمام", "حمام"],
+  thank: ["متشكر", "متشكرة", "أشكرك", "شكرا", "شكرًا"],
+  happy: ["فرحان", "مبسوط", "سعيد", "سعيدة"],
+  sad: ["زعلان", "حزين", "حزينة", "مضايق"],
+  yes: ["أيوه", "ايوه", "أجل", "تمام", "موافق", "موافقة"],
+  no: ["مش", "لأ", "لا", "رافض", "غير موافق"],
+  restaurant: ["مطعم", "مطاعم"],
+  egypt: ["مصر", "مصري", "مصرية"], saudi: ["السعودية", "سعودي", "سعودية"],
+  jordan: ["الأردن", "اردني", "أردني", "أردنية"], uae: ["الإمارات", "اماراتي", "إماراتي"],
+  kuwait: ["الكويت", "كويتي", "كويتية"], syria: ["سوريا", "سوري", "سورية"],
+  iraq: ["العراق", "عراقي", "عراقية"], palestine: ["فلسطين", "فلسطيني", "فلسطينية"],
+};
+
+function deriveSpeechSymbols(spoken: string): SymbolItem[] {
+  const normalized = spoken.toLocaleLowerCase("ar-EG").replace(/[،.!؟?؛]/g, " ");
+  const matches = symbols.filter((item) => {
+    const aliases = speechAliases[item.id] || [];
+    return normalized.includes(item.label.toLocaleLowerCase("ar-EG")) ||
+      aliases.some((word) => normalized.includes(word));
+  });
+  const unique = matches.filter((item, index) => matches.findIndex((candidate) => candidate.id === item.id) === index);
+  const nameMatch = spoken.match(/(?:أنا\\s*)?اسمي\\s+([\\p{L}]+)/u);
+  if (nameMatch?.[1]) {
+    unique.unshift({ id: "spoken-name", label: "الاسم: " + nameMatch[1], icon: "👤", category: "people" });
+  }
+  return unique.slice(0, 10);
+}
 
 export default function App() {
   const [sentence, setSentence] = useState<string[]>([]);
@@ -85,6 +127,7 @@ export default function App() {
   const [spokenMatches, setSpokenMatches] = useState<SymbolItem[]>([]);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileName, setProfileName] = useState("");
+  const [profileCountry, setProfileCountry] = useState("");
   const [communicationNote, setCommunicationNote] = useState("");
   const [medicalNote, setMedicalNote] = useState("");
   const [emergencyContact, setEmergencyContact] = useState("");
@@ -96,10 +139,7 @@ export default function App() {
     if (spoken) {
       setTranscript(spoken);
       setReplyText(spoken);
-      const normalized = spoken.toLocaleLowerCase("ar-EG").replace(/[،.!؟?؛]/g, " ");
-      const matches = symbols.filter((item) => normalized.includes(item.label.toLocaleLowerCase("ar-EG")));
-      const unique = matches.filter((item, index) => matches.findIndex((candidate) => candidate.id === item.id) === index);
-      setSpokenMatches(unique.slice(0, 8));
+      setSpokenMatches(deriveSpeechSymbols(spoken));
     }
   });
   useSpeechRecognitionEvent("error", (event) => {
@@ -167,18 +207,7 @@ export default function App() {
     setTranscript("");
     setSpokenMatches([]);
   };
-  const replySymbols = symbols.filter((item) => {
-    const text = replyText.toLocaleLowerCase("ar-EG");
-    const words: Record<string, string[]> = {
-      water: ["مياه", "عطشان", "اشرب"], food: ["أكل", "جوعان", "جائع", "وجبة"],
-      help: ["ساعد", "مساعدة", "الحقني"], pain: ["وجع", "ألم", "بتوجع", "يوجع"],
-      happy: ["فرحان", "مبسوط", "سعيد"], sad: ["زعلان", "حزين", "مضايق"],
-      yes: ["أيوه", "أجل", "تمام", "موافق"], no: ["مش", "لأ", "لا", "رافض"],
-      doctor: ["دكتور", "طبيب"], hospital: ["مستشفى", "طوارئ"],
-      bathroom: ["دورة المياه", "الحمام"], thank: ["متشكر", "متشكرة", "أشكرك"],
-    };
-    return text.includes(item.label) || (words[item.id] || []).some((word) => text.includes(word));
-  }).slice(0, 10);
+  const replySymbols = useMemo(() => deriveSpeechSymbols(replyText || transcript), [replyText, transcript]);
   const fullMessage = [sentenceText, typedText.trim()].filter(Boolean).join(" ");
   const confirmSensitiveSpeech = () => {
     const sensitiveDetails = [
@@ -340,6 +369,7 @@ export default function App() {
             <View>
               <Text style={styles.profileGroup}>معلومات عامة</Text>
               <TextInput value={profileName} onChangeText={setProfileName} placeholder="الاسم الذي ترغب في إظهاره" placeholderTextColor="#8A9691" textAlign="right" style={styles.profileInput} />
+              <TextInput value={profileCountry} onChangeText={setProfileCountry} placeholder="بلدي (اختياري، مثل مصر أو السعودية)" placeholderTextColor="#8A9691" textAlign="right" style={styles.profileInput} />
               <Text style={styles.profileGroup}>معلومات اختيارية</Text>
               <TextInput value={communicationNote} onChangeText={setCommunicationNote} placeholder="أفضل طريقة للتواصل معي (اختياري)" placeholderTextColor="#8A9691" textAlign="right" multiline style={styles.profileInput} />
               <Text style={styles.profileGroup}>معلومات حساسة — لا تُنطق تلقائيًا</Text>
