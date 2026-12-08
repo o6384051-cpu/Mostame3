@@ -104,27 +104,59 @@ const speechAliases: Record<string, string[]> = {
   happy: ["فرحان", "مبسوط", "سعيد", "سعيدة"],
   sad: ["زعلان", "حزين", "حزينة", "مضايق"],
   yes: ["أيوه", "ايوه", "أجل", "تمام", "موافق", "موافقة"],
-  no: ["لأ", "لا", "رافض", "مش موافق", "غير موافق"],
+  no: ["لأ", "لا", "رافض", "مش", "مش موافق", "غير موافق", "مفيش", "مافيش", "ليس", "غير موجود"],
   restaurant: ["مطعم", "مطاعم"],
   egypt: ["مصر", "مصري", "مصرية"], saudi: ["السعودية", "سعودي", "سعودية"],
   jordan: ["الأردن", "اردني", "أردني", "أردنية"], uae: ["الإمارات", "اماراتي", "إماراتي"],
   kuwait: ["الكويت", "كويتي", "كويتية"], syria: ["سوريا", "سوري", "سورية"],
   iraq: ["العراق", "عراقي", "عراقية"], palestine: ["فلسطين", "فلسطيني", "فلسطينية"],
   right: ["يمين", "يمينك", "على اليمين"], left: ["يسار", "شمالك", "على اليسار"],
-  near: ["قريب", "بالقرب", "جنبك", "بجوار"], straight: ["إلى الأمام", "على طول", "مستقيم"],
+  near: ["قريب", "بالقرب", "جنبك", "بجوار", "حدك"], straight: ["إلى الأمام", "على طول", "مستقيم", "قدام"],
   "traffic-light": ["إشارة", "الإشارة", "إشارة المرور", "عند الإشارة"],
   market: ["السوق", "ماركت", "متجر"], pharmacy: ["صيدلية", "الصيدلية"],
   bus: ["أتوبيس", "حافلة", "باص"], taxi: ["تاكسي", "سيارة أجرة"],
   after: ["بعد", "بعدها", "ثم بعد"], before: ["قبل", "قبلها"], opposite: ["مقابل", "قصاد", "بالمقابل"],
 };
 
+function normalizeArabic(value: string): string {
+  return value
+    .toLocaleLowerCase("ar-EG")
+    .normalize("NFD")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[إأآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/[ـ]/g, "")
+    .replace(/[،.!؟?؛:()[\]{}]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isArabicWordCharacter(value: string | undefined): boolean {
+  return Boolean(value && /[\p{L}\p{N}]/u.test(value));
+}
+
 function deriveSpeechSymbols(spoken: string): SymbolItem[] {
-  const normalized = spoken.toLocaleLowerCase("ar-EG").replace(/[،.!؟?؛]/g, " ");
+  const normalized = normalizeArabic(spoken);
   const matches = symbols
     .map((item) => {
       const aliases = [item.label, ...(speechAliases[item.id] || [])];
       const positions = aliases
-        .map((word) => normalized.indexOf(word.toLocaleLowerCase("ar-EG")))
+        .map((alias) => {
+          const phrase = normalizeArabic(alias);
+          if (!phrase) return -1;
+          let from = 0;
+          while (from < normalized.length) {
+            const position = normalized.indexOf(phrase, from);
+            if (position < 0) return -1;
+            const before = normalized[position - 1];
+            const after = normalized[position + phrase.length];
+            if (!isArabicWordCharacter(before) && !isArabicWordCharacter(after)) {
+              return position;
+            }
+            from = position + 1;
+          }
+          return -1;
+        })
         .filter((position) => position >= 0);
       return { item, position: positions.length ? Math.min(...positions) : -1 };
     })
