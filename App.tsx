@@ -137,9 +137,9 @@ function isArabicWordCharacter(value: string | undefined): boolean {
 
 function classifyFoodMeaning(normalized: string): SymbolItem | null {
   // Arabic spelling normalization maps آكل/أاكل/اكل to common searchable forms.
-  const eatVerb = String.raw\`(?:هاكل|هآكل|حاكل|ااكل|اكل|اتناول|هتناول)\`;
+  const eatVerb = "(?:هاكل|هآكل|حاكل|ااكل|اكل|اتناول|هتناول)";
   const notHungry = new RegExp(
-    String.raw\`(?:^|\\s)(?:مش|موش|ماني|لست|ليس)\\s+(?:جعان|جوعان|جائع|جائعة|جوعانة)(?:$|\\s)\`,
+    "(?:^|\\s)(?:مش|موش|ماني|لست|ليس)\\s+(?:جعان|جوعان|جائع|جائعة|جوعانة)(?:$|\\s)",
     "u",
   ).test(normalized);
   if (notHungry) {
@@ -147,7 +147,7 @@ function classifyFoodMeaning(normalized: string): SymbolItem | null {
   }
 
   const futureRefusal = new RegExp(
-    String.raw\`(?:^|\\s)(?:لن|مش|موش|ما)\\s+\${eatVerb}(?:$|\\s)\`,
+    "(?:^|\\s)(?:لن|مش|موش|ما)\\s+" + eatVerb + "(?:$|\\s)",
     "u",
   ).test(normalized);
   if (futureRefusal) {
@@ -155,7 +155,7 @@ function classifyFoodMeaning(normalized: string): SymbolItem | null {
   }
 
   const doesNotWantFood = new RegExp(
-    String.raw\`(?:^|\\s)(?:لا|مش|موش|ما)\\s+(?:اريد|عايز|عاوزه|عاوز)\\s+(?:ان\\s+)?\${eatVerb}(?:$|\\s)\`,
+    "(?:^|\\s)(?:لا|مش|موش|ما)\\s+(?:اريد|عايز|عاوزه|عاوز)\\s+(?:ان\\s+)?" + eatVerb + "(?:$|\\s)",
     "u",
   ).test(normalized);
   if (doesNotWantFood) {
@@ -163,7 +163,7 @@ function classifyFoodMeaning(normalized: string): SymbolItem | null {
   }
 
   const habitualNegation = new RegExp(
-    String.raw\`(?:^|\\s)لا\\s+\${eatVerb}(?:$|\\s)\`,
+    "(?:^|\\s)لا\\s+" + eatVerb + "(?:$|\\s)",
     "u",
   ).test(normalized);
   if (habitualNegation) {
