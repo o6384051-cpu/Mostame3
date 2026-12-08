@@ -146,9 +146,14 @@ function classifyFoodMeaning(normalized: string): SymbolItem | null {
     return { id: "meaning-wont-eat", label: "لن آكل", icon: "🚫🍽️", category: "needs" };
   }
 
-  const refusal = /(?:^|\s)(?:لا|مش|موش|ما)\s+(?:(?:اريد|عايز|عاوزه)\s+(?:ان\s+)?)?(?:اكل|اتناول)(?:$|\s)/u.test(normalized);
-  if (refusal) {
+  const doesNotWantFood = /(?:^|\s)(?:لا|مش|موش|ما)\s+(?:اريد|عايز|عاوزه)\s+(?:ان\s+)?(?:اكل|اتناول)(?:$|\s)/u.test(normalized);
+  if (doesNotWantFood) {
     return { id: "meaning-no-eating", label: "لا أريد تناول الطعام", icon: "🚫🍽️", category: "needs" };
+  }
+
+  const habitualNegation = /(?:^|\s)لا\s+(?:اكل|اتناول)(?:$|\s)/u.test(normalized);
+  if (habitualNegation) {
+    return { id: "meaning-do-not-eat", label: "لا أتناول الطعام", icon: "🚫🍽️", category: "needs" };
   }
 
   return null;
