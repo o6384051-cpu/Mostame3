@@ -88,6 +88,9 @@ const symbols: SymbolItem[] = [
   { id: "pharmacy", label: "الصيدلية", icon: "💊", category: "places" },
   { id: "bus", label: "الحافلة", icon: "🚌", category: "places" },
   { id: "taxi", label: "سيارة أجرة", icon: "🚕", category: "places" },
+  { id: "after", label: "بعد", icon: "⏭️", category: "places" },
+  { id: "before", label: "قبل", icon: "⏮️", category: "places" },
+  { id: "opposite", label: "مقابل", icon: "↔️", category: "places" },
 ];
 
 const speechAliases: Record<string, string[]> = {
@@ -112,17 +115,27 @@ const speechAliases: Record<string, string[]> = {
   "traffic-light": ["إشارة", "الإشارة", "إشارة المرور", "عند الإشارة"],
   market: ["السوق", "ماركت", "متجر"], pharmacy: ["صيدلية", "الصيدلية"],
   bus: ["أتوبيس", "حافلة", "باص"], taxi: ["تاكسي", "سيارة أجرة"],
+  after: ["بعد", "بعدها", "ثم بعد"], before: ["قبل", "قبلها"], opposite: ["مقابل", "قصاد", "بالمقابل"],
 };
 
 function deriveSpeechSymbols(spoken: string): SymbolItem[] {
   const normalized = spoken.toLocaleLowerCase("ar-EG").replace(/[،.!؟?؛]/g, " ");
-  const matches = symbols.filter((item) => {
-    const aliases = speechAliases[item.id] || [];
-    return normalized.includes(item.label.toLocaleLowerCase("ar-EG")) ||
-      aliases.some((word) => normalized.includes(word));
-  });
-  const unique = matches.filter((item, index) => matches.findIndex((candidate) => candidate.id === item.id) === index);
-  const nameMatch = spoken.match(/(?:أنا\s*)?اسمي\s+([\p{L}]+)/u);
+  const matches = symbols
+    .map((item) => {
+      const aliases = [item.label, ...(speechAliases[item.id] || [])];
+      const positions = aliases
+        .map((word) => normalized.indexOf(word.toLocaleLowerCase("ar-EG")))
+        .filter((position) => position >= 0);
+      return { item, position: positions.length ? Math.min(...positions) : -1 };
+    })
+    .filter((match) => match.position >= 0)
+    .sort((a, b) => a.position - b.position)
+    .map((match) => match.item);
+
+  const unique = matches.filter(
+    (item, index) => matches.findIndex((candidate) => candidate.id === item.id) === index
+  );
+  const nameMatch = spoken.match(/(?:أنا\\s*)?اسمي\\s+([\\p{L}]+)/u);
   if (nameMatch?.[1]) {
     unique.unshift({ id: "spoken-name", label: "الاسم: " + nameMatch[1], icon: "👤", category: "people" });
   }
