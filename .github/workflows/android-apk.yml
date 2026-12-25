@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "App.tsx"
+      - "src/services/**"
       - "app.json"
       - "package.json"
       - "eas.json"
@@ -51,6 +52,9 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
+        env:
+          EXPO_PUBLIC_TRANSCRIPTION_API_URL: https://mostame3-transcription-o6384051-cpuosama.vercel.app/api/transcribe
+          EXPO_PUBLIC_TRANSCRIPTION_PROVIDER: gemini
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
