@@ -483,7 +483,7 @@ export default function App() {
   });
   useSpeechRecognitionEvent("error", (event) => {
     setListening(false);
-    Alert.alert("تعذر الاستماع", event.message || "تحقق من إذن الميكروفون وخدمة التعرف على الكلام في الهاتف.");
+    Alert.alert(t("تعذر الاستماع"), event.message || "تحقق من إذن الميكروفون وخدمة التعرف على الكلام في الهاتف.");
   });
 
   const sentenceText = sentence.join(" ");
@@ -500,20 +500,20 @@ export default function App() {
   const speak = async (text: string) => {
     const cleanText = text.trim();
     if (!cleanText) {
-      Alert.alert("اكتب جملتك أولًا", "اختر الرموز أو اكتب ما تريد قوله.");
+      Alert.alert(t("اكتب جملتك أولًا"), t("اختر الرموز أو اكتب ما تريد قوله."));
       return;
     }
     try {
       // A short tactile pulse confirms that the speak action was pressed.
       Vibration.vibrate(70);
       if (!matchingSpeechVoice) {
-        Alert.alert("الصوت غير مثبت لهذه اللغة", "الهاتف لا يعرض صوتًا متاحًا لهذه اللغة. افتح إعدادات تحويل النص إلى كلام في الهاتف وثبّت صوت اللغة، ثم أعد المحاولة.");
+        Alert.alert(t("الصوت غير مثبت لهذه اللغة"), t("الهاتف لا يعرض صوتًا متاحًا لهذه اللغة. افتح إعدادات تحويل النص إلى كلام في الهاتف وثبّت صوت اللغة، ثم أعد المحاولة."));
         return;
       }
       await Speech.stop();
-      Speech.speak(cleanText, { voice: matchingSpeechVoice.identifier, language: matchingSpeechVoice.language, rate: 0.88, pitch: 1.0, onError: () => Alert.alert("تعذر نطق اللغة", "محرك تحويل النص إلى كلام في الهاتف لم يتمكن من تشغيل الصوت المختار.") });
+      Speech.speak(cleanText, { voice: matchingSpeechVoice.identifier, language: matchingSpeechVoice.language, rate: 0.88, pitch: 1.0, onError: () => Alert.alert(t("تعذر نطق اللغة"), t("محرك تحويل النص إلى كلام في الهاتف لم يتمكن من تشغيل الصوت المختار.")) });
     } catch {
-      Alert.alert("النطق غير متاح", "تأكد من وجود محرك تحويل النص إلى كلام على الهاتف.");
+      Alert.alert(t("النطق غير متاح"), t("تأكد من وجود محرك تحويل النص إلى كلام على الهاتف."));
     }
   };
 
@@ -521,11 +521,11 @@ export default function App() {
     try {
       const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if (!permission.granted) {
-        Alert.alert("إذن الميكروفون مطلوب", "اسمح لتطبيق مستمع باستخدام الميكروفون والتعرف على الكلام.");
+        Alert.alert(t("إذن الميكروفون مطلوب"), t("اسمح لتطبيق مستمع باستخدام الميكروفون والتعرف على الكلام."));
         return;
       }
       if (languageCheckDone && !recognitionLanguageAvailable) {
-        Alert.alert("لغة الاستماع غير مدعومة", "خدمة التعرف على الكلام في الهاتف لا تعلن دعم هذه اللغة. جرّب تثبيت حزمة اللغة أو اختيار لغة أخرى.");
+        Alert.alert(t("لغة الاستماع غير مدعومة"), t("خدمة التعرف على الكلام في الهاتف لا تعلن دعم هذه اللغة. جرّب تثبيت حزمة اللغة أو اختيار لغة أخرى."));
         return;
       }
       setTranscript("");
@@ -538,7 +538,7 @@ export default function App() {
         continuous: false,
       });
     } catch {
-      Alert.alert("ميزة الاستماع تحتاج إعدادًا", "تحتاج هذه الميزة إلى بناء نسخة هاتف أصلية، ولا تعمل داخل Expo Go.");
+      Alert.alert(t("ميزة الاستماع تحتاج إعدادًا"), t("تحتاج هذه الميزة إلى بناء نسخة هاتف أصلية، ولا تعمل داخل Expo Go."));
     }
   };
 
@@ -557,7 +557,7 @@ export default function App() {
   const addReplyToConversation = () => {
     const cleanReply = replyText.trim();
     if (!cleanReply) {
-      Alert.alert("لا يوجد رد بعد", "اكتب الرد أو استخدم الميكروفون أولًا.");
+      Alert.alert(t("لا يوجد رد بعد"), t("اكتب الرد أو استخدم الميكروفون أولًا."));
       return;
     }
     setConversation((current) => [...current, { speaker: "الطرف الآخر", text: cleanReply }]);
@@ -570,7 +570,7 @@ export default function App() {
   const addOwnMessageToConversation = () => {
     const cleanMessage = fullMessage.trim();
     if (!cleanMessage) {
-      Alert.alert("لا توجد جملة لإضافتها", "كوّن جملتك بالرموز أو اكتبها أولًا.");
+      Alert.alert(t("لا توجد جملة لإضافتها"), t("كوّن جملتك بالرموز أو اكتبها أولًا."));
       return;
     }
     setConversation((current) => [...current, { speaker: "أنا", text: cleanMessage }]);
@@ -588,6 +588,8 @@ export default function App() {
 
   const uiDictionary: Record<string, Record<string, string>> = {"مُستمع":{"en":"Mostame3","fr":"Mostame3","es":"Mostame3"},"تواصل بلا حواجز":{"en":"Communication without barriers","fr":"Communiquer sans barrières","es":"Comunicación sin barreras"},"مجاني":{"en":"Free","fr":"Gratuit","es":"Gratis"},"كل إنسان له صوت يستحق أن يُسمع":{"en":"Everyone deserves to be heard","fr":"Chacun mérite d'être entendu","es":"Todos merecen ser escuchados"},"اختر كيف تريد أن تتواصل الآن":{"en":"Choose how you want to communicate","fr":"Choisissez comment communiquer","es":"Elige cómo quieres comunicarte"},"🧩  كوّن جملتك":{"en":"🧩  Build your message","fr":"🧩  Créez votre message","es":"🧩  Crea tu mensaje"},"💬  رد الطرف الآخر":{"en":"💬  Other person's reply","fr":"💬  Réponse de l'autre personne","es":"💬  Respuesta de la otra persona"},"لغة الصوت والاستماع":{"en":"Speech and listening language","fr":"Langue de parole et d'écoute","es":"Idioma de voz y escucha"},"جملتي":{"en":"My message","fr":"Mon message","es":"Mi mensaje"},"اضغط الرموز بالترتيب":{"en":"Tap symbols in order","fr":"Touchez les symboles dans l'ordre","es":"Toca los símbolos en orden"},"ستظهر جملتك هنا":{"en":"Your message will appear here","fr":"Votre message apparaîtra ici","es":"Tu mensaje aparecerá aquí"},"ابدأ باختيار الرموز...":{"en":"Start by choosing symbols...","fr":"Commencez par choisir des symboles...","es":"Empieza eligiendo símbolos..."},"أو اكتب أي جملة تريدها هنا...":{"en":"Or type any message here...","fr":"Ou écrivez votre message ici...","es":"O escribe aquí cualquier mensaje..."},"انطق الجملة":{"en":"Speak the message","fr":"Prononcer le message","es":"Decir el mensaje"},"🔊  انطق الجملة":{"en":"🔊  Speak message","fr":"🔊  Prononcer","es":"🔊  Decir mensaje"},"⌫ حذف":{"en":"⌫ Delete","fr":"⌫ Supprimer","es":"⌫ Borrar"},"مسح":{"en":"Clear","fr":"Effacer","es":"Borrar"},"إضافة جملتي إلى سجل المحادثة":{"en":"Add my message to the conversation","fr":"Ajouter mon message à la conversation","es":"Añadir mi mensaje a la conversación"},"يضيف الجملة التي اخترتها إلى سجل المحادثة على هذا الهاتف":{"en":"Adds your chosen message to this phone's conversation history","fr":"Ajoute votre message choisi à l'historique sur ce téléphone","es":"Añade tu mensaje al historial de este teléfono"},"إضافة جملتي إلى المحادثة":{"en":"Add my message to conversation","fr":"Ajouter mon message","es":"Añadir mi mensaje"},"عبارات سريعة للمواقف اليومية":{"en":"Quick phrases for everyday situations","fr":"Phrases rapides du quotidien","es":"Frases rápidas para situaciones cotidianas"},"اضغط لإضافة العبارة إلى جملتك، ويمكنك تعديلها قبل النطق.":{"en":"Tap to add a phrase to your message. You can edit it before speaking.","fr":"Touchez pour ajouter une phrase. Vous pouvez la modifier avant de la prononcer.","es":"Toca para añadir una frase. Puedes editarla antes de decirla."},"اختر الرموز":{"en":"Choose symbols","fr":"Choisir des symboles","es":"Elegir símbolos"},"كوّن جملًا من اختيارك":{"en":"Build your own messages","fr":"Créez vos phrases","es":"Crea tus frases"},"ابحث عن رمز...":{"en":"Search for a symbol...","fr":"Rechercher un symbole...","es":"Buscar un símbolo..."},"الطرف الآخر يرد الآن":{"en":"The other person is replying","fr":"L'autre personne répond","es":"La otra persona está respondiendo"},"يمكنه كتابة رده أو التحدث، وسيظهر الكلام الأصلي كنص. اختر لغة الكلام قبل بدء الاستماع. الرموز اقتراحات مساعدة وليست ترجمة مؤكدة.":{"en":"They can type or speak. Their original words appear as text. Choose the spoken language before listening. Symbols are aids, not a confirmed translation.","fr":"L'autre personne peut écrire ou parler. Ses mots originaux s'affichent. Choisissez la langue avant l'écoute. Les symboles sont des aides, pas une traduction garantie.","es":"Puede escribir o hablar. Sus palabras originales aparecerán como texto. Elige el idioma antes de escuchar. Los símbolos ayudan, pero no son una traducción confirmada."},"اكتب رد الطرف الآخر هنا...":{"en":"Type the other person's reply here...","fr":"Écrivez la réponse ici...","es":"Escribe aquí la respuesta de la otra persona..."},"إيقاف الاستماع":{"en":"Stop listening","fr":"Arrêter l'écoute","es":"Detener escucha"},"بدء الاستماع إلى كلام الطرف الآخر":{"en":"Start listening to the other person","fr":"Écouter l'autre personne","es":"Escuchar a la otra persona"},"■  إيقاف الاستماع":{"en":"■  Stop listening","fr":"■  Arrêter l'écoute","es":"■  Detener escucha"},"🎙️  أو تحدث باستخدام الميكروفون":{"en":"🎙️  Or speak using the microphone","fr":"🎙️  Ou parlez avec le microphone","es":"🎙️  O habla usando el micrófono"},"الرد الذي سيشاهده الطرف الآخر":{"en":"Reply the other person will see","fr":"Réponse visible par l'autre personne","es":"Respuesta que verá la otra persona"},"اكتب الرد أو ابدأ الاستماع...":{"en":"Type a reply or start listening...","fr":"Écrivez une réponse ou commencez l'écoute...","es":"Escribe una respuesta o empieza a escuchar..."},"دي اقتراحات تساعدك ترد. اختار رد وعدّله قبل ما تنطقه.":{"en":"These suggestions can help you reply. Choose one and edit it before speaking.","fr":"Ces suggestions peuvent vous aider. Choisissez une réponse et modifiez-la avant de parler.","es":"Estas sugerencias pueden ayudarte. Elige una y edítala antes de decirla."},"رموز قد تساعد على فهم الرد":{"en":"Symbols that may help understand the reply","fr":"Symboles pouvant aider à comprendre la réponse","es":"Símbolos que pueden ayudar a entender la respuesta"},"يمكن مراجعة النص والرموز معًا؛ لا تختزل هذه الرموز معنى الجملة بالكامل.":{"en":"Review the text and symbols together; symbols do not represent the full meaning.","fr":"Examinez le texte et les symboles ensemble ; les symboles ne résument pas tout le sens.","es":"Revisa juntos el texto y los símbolos; no representan todo el significado."},"إضافة الرد إلى المحادثة":{"en":"Add reply to conversation","fr":"Ajouter la réponse","es":"Añadir respuesta"},"لا يحفظ مستمع التسجيلات الصوتية في هذه النسخة. قد تعتمد خدمة تحويل الكلام إلى نص على خدمة التعرف المتاحة في جهازك.":{"en":"Mostame3 does not save audio recordings in this version. Speech-to-text may depend on the recognition service available on your device.","fr":"Mostame3 ne conserve pas les enregistrements audio dans cette version. La transcription dépend du service disponible sur votre appareil.","es":"Mostame3 no guarda grabaciones de audio en esta versión. La transcripción puede depender del servicio disponible en tu dispositivo."},"سجل المحادثة على هذا الهاتف":{"en":"Conversation history on this phone","fr":"Historique des conversations sur ce téléphone","es":"Historial de conversación en este teléfono"},"اضغط لإعادة النطق":{"en":"Tap to speak again","fr":"Touchez pour réécouter","es":"Toca para volver a escuchar"},"اضغط لسماع هذه الرسالة مرة أخرى":{"en":"Tap to hear this message again","fr":"Touchez pour réécouter ce message","es":"Toca para volver a escuchar este mensaje"},"مسح سجل المحادثة":{"en":"Clear conversation history","fr":"Effacer l'historique","es":"Borrar historial"},"ملفي وخصوصيتي":{"en":"My profile and privacy","fr":"Mon profil et ma confidentialité","es":"Mi perfil y privacidad"},"تحكم فيما يمكن قوله أو مشاركته":{"en":"Control what can be spoken or shared","fr":"Choisissez ce qui peut être dit ou partagé","es":"Controla lo que se puede decir o compartir"},"إخفاء −":{"en":"Hide −","fr":"Masquer −","es":"Ocultar −"},"فتح ＋":{"en":"Open ＋","fr":"Ouvrir ＋","es":"Abrir ＋"},"معلومات عامة":{"en":"General information","fr":"Informations générales","es":"Información general"},"الاسم الذي ترغب في إظهاره":{"en":"Name you want to display","fr":"Nom à afficher","es":"Nombre que quieres mostrar"},"بلدي (اختياري، مثل مصر أو السعودية)":{"en":"My country (optional, e.g. Egypt or Saudi Arabia)","fr":"Mon pays (facultatif, ex. Égypte ou Arabie saoudite)","es":"Mi país (opcional, p. ej. Egipto o Arabia Saudita)"},"🔊  عرّف بنفسي":{"en":"🔊  Introduce me","fr":"🔊  Me présenter","es":"🔊  Preséntame"},"معلومات اختيارية":{"en":"Optional information","fr":"Informations facultatives","es":"Información opcional"},"أفضل طريقة للتواصل معي (اختياري)":{"en":"Best way to communicate with me (optional)","fr":"Meilleure façon de communiquer avec moi (facultatif)","es":"Mejor forma de comunicarte conmigo (opcional)"},"معلومات حساسة — لا تُنطق تلقائيًا":{"en":"Sensitive information — not spoken automatically","fr":"Informations sensibles — jamais prononcées automatiquement","es":"Información sensible — no se pronuncia automáticamente"},"معلومة صحية تريد إتاحتها عند الضرورة":{"en":"Medical information to share if necessary","fr":"Information médicale à partager si nécessaire","es":"Información médica para compartir si es necesario"},"رقم أو جهة اتصال للطوارئ":{"en":"Emergency number or contact","fr":"Numéro ou contact d'urgence","es":"Número o contacto de emergencia"},"مراجعة ثم تأكيد نطق المعلومات الحساسة":{"en":"Review and confirm speaking sensitive information","fr":"Vérifier puis confirmer la lecture des informations sensibles","es":"Revisar y confirmar la lectura de información sensible"},"🆘  تحتاج مساعدة عاجلة؟":{"en":"🆘  Need urgent help?","fr":"🆘  Besoin d'aide urgente ?","es":"🆘  ¿Necesitas ayuda urgente?"},"اضغط لينطق الهاتف: «أحتاج مساعدة، اتصل بالطوارئ من فضلك»":{"en":"Tap to make the phone say: “I need help. Please call emergency services.”","fr":"Touchez pour faire dire au téléphone : « J'ai besoin d'aide, appelez les urgences. »","es":"Toca para que el teléfono diga: «Necesito ayuda. Llama a emergencias, por favor»."},"انطق طلب المساعدة العاجلة":{"en":"Speak urgent help request","fr":"Prononcer la demande d'aide urgente","es":"Decir solicitud de ayuda urgente"},"انطق طلب المساعدة":{"en":"Speak help request","fr":"Prononcer la demande d'aide","es":"Decir solicitud de ayuda"},"مستمع — لأن التواصل حق للجميع ❤️":{"en":"Mostame3 — communication is everyone's right ❤️","fr":"Mostame3 — communiquer est un droit pour tous ❤️","es":"Mostame3 — comunicarse es un derecho de todos ❤️"}};
   Object.assign(uiDictionary, {"🆘  تحتاج مساعدة عاجلة؟":{"en":"🆘  Need urgent help?","fr":"🆘  Besoin d'aide urgente ?","es":"🆘  ¿Necesitas ayuda urgente?"},"اضغط لينطق الهاتف: «أحتاج مساعدة، اتصل بالطوارئ من فضلك»":{"en":"Tap to make the phone say: “I need help. Please call emergency services.”","fr":"Touchez pour faire dire au téléphone : « J'ai besoin d'aide, appelez les urgences. »","es":"Toca para que el teléfono diga: «Necesito ayuda. Llama a emergencias, por favor»."},"مستمع — لأن التواصل حق للجميع ❤️":{"en":"Mostame3 — communication is everyone's right ❤️","fr":"Mostame3 — communiquer est un droit pour tous ❤️","es":"Mostame3 — comunicarse es un derecho de todos ❤️"},"لا يحفظ مستمع التسجيلات الصوتية في هذه النسخة. قد تعتمد خدمة تحويل الكلام إلى نص على خدمة التعرف المتاحة في جهازك.":{"en":"Mostame3 does not save audio recordings in this version. Speech-to-text may depend on the recognition service available on your device.","fr":"Mostame3 ne conserve pas les enregistrements audio dans cette version. La transcription dépend du service disponible sur votre appareil.","es":"Mostame3 no guarda grabaciones de audio en esta versión. La transcripción puede depender del servicio disponible en tu dispositivo."},"إضافة العبارة إلى جملتك لتراجعها قبل النطق":{"en":"Add this phrase to your message to review it before speaking","fr":"Ajouter cette phrase à votre message pour la vérifier avant de parler","es":"Añade esta frase a tu mensaje para revisarla antes de decirla"},"اضغط لإضافة هذا الرمز إلى جملتك":{"en":"Tap to add this symbol to your message","fr":"Touchez pour ajouter ce symbole à votre message","es":"Toca para añadir este símbolo a tu mensaje"},"إعادة نطق رسالة":{"en":"Speak message again","fr":"Répéter le message","es":"Repetir mensaje"},"أنا":{"en":"Me","fr":"Moi","es":"Yo"},"الطرف الآخر":{"en":"Other person","fr":"Autre personne","es":"La otra persona"},"🔊  عرّف بنفسي":{"en":"🔊  Introduce me","fr":"🔊  Me présenter","es":"🔊  Preséntame"}});
+
+  Object.assign(uiDictionary, {"تعذر الاستماع":{"en":"Listening failed","fr":"Écoute impossible","es":"No se pudo escuchar"},"تحقق من إذن الميكروفون وخدمة التعرف على الكلام في الهاتف.":{"en":"Check microphone permission and your phone's speech recognition service.","fr":"Vérifiez l'autorisation du microphone et le service de reconnaissance vocale.","es":"Comprueba el permiso del micrófono y el servicio de reconocimiento de voz."},"اكتب جملتك أولًا":{"en":"Write your message first","fr":"Écrivez d'abord votre message","es":"Escribe primero tu mensaje"},"اختر الرموز أو اكتب ما تريد قوله.":{"en":"Choose symbols or type what you want to say.","fr":"Choisissez des symboles ou écrivez ce que vous voulez dire.","es":"Elige símbolos o escribe lo que quieres decir."},"الصوت غير مثبت لهذه اللغة":{"en":"No voice installed for this language","fr":"Aucune voix installée pour cette langue","es":"No hay una voz instalada para este idioma"},"الهاتف لا يعرض صوتًا متاحًا لهذه اللغة. افتح إعدادات تحويل النص إلى كلام في الهاتف وثبّت صوت اللغة، ثم أعد المحاولة.":{"en":"Your phone has no available voice for this language. Install its text-to-speech voice in phone settings, then try again.","fr":"Aucune voix n'est disponible pour cette langue. Installez-la dans les paramètres de synthèse vocale, puis réessayez.","es":"Tu teléfono no tiene una voz disponible para este idioma. Instala la voz en los ajustes de texto a voz e inténtalo de nuevo."},"تعذر نطق اللغة":{"en":"Speech failed","fr":"Échec de la synthèse vocale","es":"No se pudo reproducir la voz"},"محرك تحويل النص إلى كلام في الهاتف لم يتمكن من تشغيل الصوت المختار.":{"en":"The phone's text-to-speech engine could not play the selected voice.","fr":"Le moteur vocal du téléphone n'a pas pu lire avec la voix choisie.","es":"El motor de texto a voz no pudo reproducir la voz seleccionada."},"النطق غير متاح":{"en":"Speech unavailable","fr":"Synthèse vocale indisponible","es":"Voz no disponible"},"تأكد من وجود محرك تحويل النص إلى كلام على الهاتف.":{"en":"Make sure your phone has a text-to-speech engine.","fr":"Vérifiez que votre téléphone dispose d'un moteur de synthèse vocale.","es":"Asegúrate de que tu teléfono tenga un motor de texto a voz."},"إذن الميكروفون مطلوب":{"en":"Microphone permission required","fr":"Autorisation du microphone requise","es":"Se necesita permiso del micrófono"},"اسمح لتطبيق مستمع باستخدام الميكروفون والتعرف على الكلام.":{"en":"Allow Mostame3 to use the microphone and speech recognition.","fr":"Autorisez Mostame3 à utiliser le microphone et la reconnaissance vocale.","es":"Permite que Mostame3 use el micrófono y el reconocimiento de voz."},"لغة الاستماع غير مدعومة":{"en":"Listening language not supported","fr":"Langue d'écoute non prise en charge","es":"Idioma de escucha no compatible"},"خدمة التعرف على الكلام في الهاتف لا تعلن دعم هذه اللغة. جرّب تثبيت حزمة اللغة أو اختيار لغة أخرى.":{"en":"Your phone's speech recognition service does not report support for this language. Install its language pack or choose another language.","fr":"Le service de reconnaissance vocale du téléphone ne prend pas en charge cette langue. Installez le pack linguistique ou choisissez une autre langue.","es":"El servicio de reconocimiento de voz del teléfono no admite este idioma. Instala el paquete de idioma o elige otro."},"ميزة الاستماع تحتاج إعدادًا":{"en":"Listening needs setup","fr":"L'écoute nécessite une configuration","es":"La escucha necesita configuración"},"تحتاج هذه الميزة إلى بناء نسخة هاتف أصلية، ولا تعمل داخل Expo Go.":{"en":"This feature requires a native phone build and does not work in Expo Go.","fr":"Cette fonction nécessite une version native et ne fonctionne pas dans Expo Go.","es":"Esta función requiere una versión nativa y no funciona en Expo Go."},"لا يوجد رد بعد":{"en":"No reply yet","fr":"Aucune réponse pour le moment","es":"Aún no hay respuesta"},"اكتب الرد أو استخدم الميكروفون أولًا.":{"en":"Type a reply or use the microphone first.","fr":"Écrivez une réponse ou utilisez d'abord le microphone.","es":"Escribe una respuesta o usa primero el micrófono."},"لا توجد جملة لإضافتها":{"en":"No message to add","fr":"Aucun message à ajouter","es":"No hay ningún mensaje para añadir"},"كوّن جملتك بالرموز أو اكتبها أولًا.":{"en":"Build your message with symbols or type it first.","fr":"Composez votre message avec des symboles ou écrivez-le d'abord.","es":"Crea tu mensaje con símbolos o escríbelo primero."}});
   const t = (arabic: string) => uiDictionary[arabic]?.[uiLang] ?? arabic;
 
   const confirmSensitiveSpeech = () => {
@@ -623,11 +625,11 @@ export default function App() {
         </View>
 
         <View style={styles.welcome}>
-          <Text style={styles.welcomeTitle}>{t("كل إنسان له صوت يستحق أن يُسمع")}</Text>
-          <Text style={styles.welcomeText}>{t("اختر كيف تريد أن تتواصل الآن")}</Text>
+          <Text style={[styles.welcomeTitle, { textAlign: isArabicUI ? "right" : "left" }]}>{t("كل إنسان له صوت يستحق أن يُسمع")}</Text>
+          <Text style={[styles.welcomeText, { textAlign: isArabicUI ? "right" : "left" }]}>{t("اختر كيف تريد أن تتواصل الآن")}</Text>
         </View>
 
-        <View style={styles.modeRow}>
+        <View style={[styles.modeRow, { flexDirection: rowDirection }]}>
           <Pressable onPress={() => { if (listening) stopListening(); setMode("compose"); }} style={[styles.modeButton, mode === "compose" && styles.modeActive]}>
             <Text style={[styles.modeText, mode === "compose" && styles.modeTextActive]}>{t("🧩  كوّن جملتك")}</Text>
           </Pressable>
@@ -637,7 +639,7 @@ export default function App() {
         </View>
 
         <View style={styles.languageSelector}>
-          <Text style={styles.languageLabel}>{t("لغة الصوت والاستماع")}</Text>
+          <Text style={[styles.languageLabel, { textAlign: isArabicUI ? "right" : "left" }]}>{t("لغة الصوت والاستماع")}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.languageRow}>
             {speechLanguages.map((language) => (
               <Pressable key={language.code} accessibilityRole="button" accessibilityState={{ selected: speechLanguage === language.code, disabled: listening }} disabled={listening} onPress={() => setSpeechLanguage(language.code)} style={[styles.languageChip, speechLanguage === language.code && styles.languageChipActive]}>
@@ -651,13 +653,13 @@ export default function App() {
 
         {mode === "compose" ? (
           <>
-            <View style={styles.sectionHeading}>
+            <View style={[styles.sectionHeading, { flexDirection: rowDirection }]}>
               <Text style={styles.sectionTitle}>{t("جملتي")}</Text>
               <Text style={styles.sectionHint}>{t("اضغط الرموز بالترتيب")}</Text>
             </View>
             <View style={styles.sentenceCard}>
-              <Text style={styles.sentenceLabel}>{t("ستظهر جملتك هنا")}</Text>
-              <Text style={styles.sentenceText}>{fullMessage || t("ابدأ باختيار الرموز...")}</Text>
+              <Text style={[styles.sentenceLabel, { textAlign: isArabicUI ? "right" : "left" }]}>{t("ستظهر جملتك هنا")}</Text>
+              <Text style={[styles.sentenceText, { textAlign: isArabicUI ? "right" : "left" }]}>{fullMessage || t("ابدأ باختيار الرموز...")}</Text>
               <TextInput
                 value={typedText}
                 onChangeText={setTypedText}
@@ -667,7 +669,7 @@ export default function App() {
                 textAlign={isArabicUI ? "right" : "left"}
                 style={styles.textInput}
               />
-              <View style={styles.actionRow}>
+              <View style={[styles.actionRow, { flexDirection: rowDirection }]}>
                 <Pressable accessibilityRole="button" accessibilityLabel={t("انطق الجملة")} onPress={() => speak(fullMessage)} style={styles.speakButton}>
                   <Text style={styles.speakButtonText}>{t("🔊  انطق الجملة")}</Text>
                 </Pressable>
@@ -690,9 +692,9 @@ export default function App() {
             </View>
 
             <View style={styles.quickPhrasesCard}>
-              <Text style={styles.quickPhrasesTitle}>{t("عبارات سريعة للمواقف اليومية")}</Text>
-              <Text style={styles.quickPhrasesHint}>{t("اضغط لإضافة العبارة إلى جملتك، ويمكنك تعديلها قبل النطق.")}</Text>
-              <View style={styles.quickPhrasesGrid}>
+              <Text style={[styles.quickPhrasesTitle, { textAlign: isArabicUI ? "right" : "left" }]}>{t("عبارات سريعة للمواقف اليومية")}</Text>
+              <Text style={[styles.quickPhrasesHint, { textAlign: isArabicUI ? "right" : "left" }]}>{t("اضغط لإضافة العبارة إلى جملتك، ويمكنك تعديلها قبل النطق.")}</Text>
+              <View style={[styles.quickPhrasesGrid, { flexDirection: rowDirection }]}>
                 {quickPhrases.map((phrase) => (
                   <Pressable
                     key={phrase.id}
@@ -728,7 +730,7 @@ export default function App() {
                 </Pressable>
               ))}
             </ScrollView>
-            <View style={styles.symbolGrid}>
+            <View style={[styles.symbolGrid, { flexDirection: rowDirection }]}>
               {filteredSymbols.map((item) => (
                 <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${symbolLabel(item)}${isArabicUI ? "، إضافة إلى الجملة" : ", add to message"}`} accessibilityHint={t("اضغط لإضافة هذا الرمز إلى جملتك")} onPress={() => addSymbol(item)} style={styles.symbolCard}>
                   <Text style={styles.symbolIcon}>{item.icon}</Text>
@@ -783,7 +785,7 @@ export default function App() {
         )}
         {conversation.length > 0 ? (
           <View style={styles.historyCard}>
-            <Text style={styles.sectionTitle}>{t("سجل المحادثة على هذا الهاتف")}</Text>
+            <Text style={[styles.sectionTitle, { textAlign: isArabicUI ? "right" : "left" }]}>{t("سجل المحادثة على هذا الهاتف")}</Text>
             {conversation.map((entry, index) => (
               <Pressable
                 key={String(index)}
@@ -804,35 +806,35 @@ export default function App() {
         <View style={styles.profileCard}>
           <Pressable onPress={() => setProfileOpen((value) => !value)} style={styles.profileHeader}>
             <View>
-              <Text style={styles.profileTitle}>{t("ملفي وخصوصيتي")}</Text>
-              <Text style={styles.profileSubtitle}>{t("تحكم فيما يمكن قوله أو مشاركته")}</Text>
+              <Text style={[styles.profileTitle, { textAlign: isArabicUI ? "right" : "left" }]}>{t("ملفي وخصوصيتي")}</Text>
+              <Text style={[styles.profileSubtitle, { textAlign: isArabicUI ? "right" : "left" }]}>{t("تحكم فيما يمكن قوله أو مشاركته")}</Text>
             </View>
             <Text style={styles.profileToggle}>{profileOpen ? t("إخفاء −") : t("فتح ＋")}</Text>
           </Pressable>
           {profileOpen ? (
             <View>
-              <Text style={styles.profileGroup}>{t("معلومات عامة")}</Text>
-              <TextInput value={profileName} onChangeText={setProfileName} placeholder={t("الاسم الذي ترغب في إظهاره")} placeholderTextColor="#8A9691" textAlign="right" style={styles.profileInput} />
+              <Text style={[styles.profileGroup, { textAlign: isArabicUI ? "right" : "left" }]}>{t("معلومات عامة")}</Text>
+              <TextInput value={profileName} onChangeText={setProfileName} placeholder={t("الاسم الذي ترغب في إظهاره")} placeholderTextColor="#8A9691" textAlign={isArabicUI ? "right" : "left"} style={styles.profileInput} />
               <TextInput value={profileCountry} onChangeText={setProfileCountry} placeholder={t("بلدي (اختياري، مثل مصر أو السعودية)")} placeholderTextColor="#8A9691" textAlign="right" style={styles.profileInput} />
               <Pressable onPress={() => speak([profileName.trim() ? "اسمي " + profileName.trim() : "", profileCountry.trim() ? "أنا من " + profileCountry.trim() : ""].filter(Boolean).join(". "))} style={[styles.speakButton, { marginTop: 10, minHeight: 48 }]}>
                 <Text style={styles.speakButtonText}>{t("🔊  عرّف بنفسي")}</Text>
               </Pressable>
-              <Text style={styles.profileGroup}>{t("معلومات اختيارية")}</Text>
-              <TextInput value={communicationNote} onChangeText={setCommunicationNote} placeholder={t("أفضل طريقة للتواصل معي (اختياري)")} placeholderTextColor="#8A9691" textAlign="right" multiline style={styles.profileInput} />
-              <Text style={styles.profileGroup}>{t("معلومات حساسة — لا تُنطق تلقائيًا")}</Text>
+              <Text style={[styles.profileGroup, { textAlign: isArabicUI ? "right" : "left" }]}>{t("معلومات اختيارية")}</Text>
+              <TextInput value={communicationNote} onChangeText={setCommunicationNote} placeholder={t("أفضل طريقة للتواصل معي (اختياري)")} placeholderTextColor="#8A9691" textAlign={isArabicUI ? "right" : "left"} multiline style={styles.profileInput} />
+              <Text style={[styles.profileGroup, { textAlign: isArabicUI ? "right" : "left" }]}>{t("معلومات حساسة — لا تُنطق تلقائيًا")}</Text>
               <TextInput value={medicalNote} onChangeText={setMedicalNote} placeholder={t("معلومة صحية تريد إتاحتها عند الضرورة")} placeholderTextColor="#8A9691" textAlign="right" multiline style={styles.profileInput} />
               <TextInput value={emergencyContact} onChangeText={setEmergencyContact} placeholder={t("رقم أو جهة اتصال للطوارئ")} placeholderTextColor="#8A9691" textAlign="right" style={styles.profileInput} keyboardType="phone-pad" />
               <Pressable onPress={confirmSensitiveSpeech} style={styles.sensitiveButton}>
                 <Text style={styles.sensitiveButtonText}>{t("مراجعة ثم تأكيد نطق المعلومات الحساسة")}</Text>
               </Pressable>
-              <Text style={styles.profilePrivacy}>{isArabicUI ? "الاسم والبلد وطريقة التواصل تُحفظ على هذا الهاتف لتبقى عند فتح التطبيق مرة أخرى. المعلومة الصحية ورقم الطوارئ لا يُحفظان بعد إغلاق التطبيق. لا تُرسل هذه البيانات إلى خادم في هذه النسخة. لا تكتب معلومات لا ترغب في مشاركتها أو نطقها أمام الآخرين." : uiLang === "fr" ? "Le nom, le pays et les préférences de communication sont conservés sur ce téléphone. Les notes médicales et le contact d'urgence ne sont pas conservés après fermeture. Aucune de ces données n'est envoyée à un serveur dans cette version." : uiLang === "es" ? "El nombre, el país y las preferencias de comunicación se guardan en este teléfono. Las notas médicas y el contacto de emergencia no se conservan al cerrar la aplicación. Esta versión no envía estos datos a ningún servidor." : "Your name, country and communication preferences stay on this phone. Medical notes and emergency contact details are not kept after closing the app. This version does not send this data to a server."}</Text>
+              <Text style={[styles.profilePrivacy, { textAlign: isArabicUI ? "right" : "left" }]}>{isArabicUI ? "الاسم والبلد وطريقة التواصل تُحفظ على هذا الهاتف لتبقى عند فتح التطبيق مرة أخرى. المعلومة الصحية ورقم الطوارئ لا يُحفظان بعد إغلاق التطبيق. لا تُرسل هذه البيانات إلى خادم في هذه النسخة. لا تكتب معلومات لا ترغب في مشاركتها أو نطقها أمام الآخرين." : uiLang === "fr" ? "Le nom, le pays et les préférences de communication sont conservés sur ce téléphone. Les notes médicales et le contact d'urgence ne sont pas conservés après fermeture. Aucune de ces données n'est envoyée à un serveur dans cette version." : uiLang === "es" ? "El nombre, el país y las preferencias de comunicación se guardan en este teléfono. Las notas médicas y el contacto de emergencia no se conservan al cerrar la aplicación. Esta versión no envía estos datos a ningún servidor." : "Your name, country and communication preferences stay on this phone. Medical notes and emergency contact details are not kept after closing the app. This version does not send this data to a server."}</Text>
             </View>
           ) : null}
         </View>
 
         <View style={styles.emergencyCard}>
-          <Text style={styles.emergencyTitle}>{t("🆘  تحتاج مساعدة عاجلة؟")}</Text>
-          <Text style={styles.emergencyText}>{t("اضغط لينطق الهاتف: «أحتاج مساعدة، اتصل بالطوارئ من فضلك»")}</Text>
+          <Text style={[styles.emergencyTitle, { textAlign: isArabicUI ? "right" : "left" }]}>{t("🆘  تحتاج مساعدة عاجلة؟")}</Text>
+          <Text style={[styles.emergencyText, { textAlign: isArabicUI ? "right" : "left" }]}>{t("اضغط لينطق الهاتف: «أحتاج مساعدة، اتصل بالطوارئ من فضلك»")}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="انطق طلب المساعدة العاجلة" onPress={() => speak("أحتاج مساعدة، اتصل بالطوارئ من فضلك")} style={styles.emergencyButton}>
             <Text style={styles.emergencyButtonText}>{isArabicUI ? "انطق طلب المساعدة" : uiLang === "fr" ? "Prononcer la demande d’aide" : uiLang === "es" ? "Decir solicitud de ayuda" : "Speak help request"}</Text>
           </Pressable>
