@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import * as Speech from "expo-speech";
 import { Audio } from "expo-av";
+import { transcribeAudioFile } from "./src/services/transcription";
 import {
   ExpoSpeechRecognitionModule,
   useSpeechRecognitionEvent,
@@ -24,7 +25,7 @@ type SymbolCategory = "people" | "needs" | "feelings" | "places" | "questions" |
 
 const LOCAL_PROFILE_KEY = "mostame3.profile.v1";
 const AUDIO_QUEUE_KEY = "@mostame_audio_queue";
-type AudioNote = { id: string; uri: string; text: string; status: "pending" | "processing" | "done"; createdAt: string };
+type AudioNote = { id: string; uri: string; text: string; status: "pending" | "processing" | "done"; createdAt: string; error?: string };
 
 type SymbolItem = {
   id: string;
@@ -397,6 +398,8 @@ export default function App() {
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean | null>(null);
   const [audioNotes, setAudioNotes] = useState<AudioNote[]>([]);
+  const [audioNotesLoaded, setAudioNotesLoaded] = useState(false);
+  const processingAudioQueueRef = useRef(false);
   const [audioRecording, setAudioRecording] = useState(false);
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
   const recordingRef = useRef<Audio.Recording | null>(null);
@@ -407,13 +410,23 @@ export default function App() {
     let active = true;
     AsyncStorage.getItem(AUDIO_QUEUE_KEY).then((raw) => {
       if (!active || !raw) return;
-      try { setAudioNotes(JSON.parse(raw) as AudioNote[]); } catch { setAudioNotes([]); }
-    }).catch(() => Alert.alert("تعذر تحميل التسجيلات", "لم نتمكن من قراءة التسجيلات المحفوظة على الهاتف."));
+      try {
+        const restored = JSON.parse(raw) as AudioNote[];
+        const safeRestored = restored.map((note) => note.status === "processing" ? { ...note, status: "pending" as const } : note);
+        setAudioNotes(safeRestored);
+        if (safeRestored.some((note) => note.status === "processing")) void AsyncStorage.setItem(AUDIO_QUEUE_KEY, JSON.stringify(safeRestored));
+      } catch { setAudioNotes([]); }
+      setAudioNotesLoaded(true);
+    }).catch(() => { setAudioNotesLoaded(true); Alert.alert("تعذر تحميل التسجيلات", "لم نتمكن من قراءة التسجيلات المحفوظة على الهاتف."); });
     const unsubscribe = NetInfo.addEventListener((state) => {
       setIsOnline(Boolean(state.isConnected && state.isInternetReachable !== false));
     });
     return () => { active = false; unsubscribe(); };
   }, []);
+
+  useEffect(() => {
+    if (isOnline === true && audioNotesLoaded) void processPendingAudioNotes();
+  }, [isOnline, audioNotesLoaded]);
 
   useEffect(() => () => {
     if (soundRef.current) void soundRef.current.unloadAsync();
@@ -550,6 +563,33 @@ export default function App() {
     await AsyncStorage.setItem(AUDIO_QUEUE_KEY, JSON.stringify(next));
   };
 
+  const processPendingAudioNotes = async () => {
+    if (processingAudioQueueRef.current || isOnline !== true) return;
+    processingAudioQueueRef.current = true;
+    try {
+      const raw = await AsyncStorage.getItem(AUDIO_QUEUE_KEY);
+      const stored: AudioNote[] = raw ? JSON.parse(raw) : [];
+      const pending = stored.filter((note) => note.status === "pending");
+      if (pending.length === 0) return;
+      let working = stored.map((note) => note.status === "pending" ? { ...note, status: "processing" as const, error: undefined } : note);
+      await persistAudioNotes(working);
+      for (const note of pending) {
+        try {
+          const text = await transcribeAudioFile(note.uri);
+          working = working.map((item) => item.id === note.id ? { ...item, text, status: "done" as const, error: undefined } : item);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "تعذر تحويل التسجيل الآن.";
+          working = working.map((item) => item.id === note.id ? { ...item, status: "pending" as const, error: message } : item);
+        }
+        await persistAudioNotes(working);
+      }
+    } catch {
+      Alert.alert("تعذرت معالجة التسجيلات", "احتفظ مستمع بالتسجيلات على الهاتف، ويمكن إعادة المحاولة عند توفر الخدمة.");
+    } finally {
+      processingAudioQueueRef.current = false;
+    }
+  };
+
   const startAudioRecording = async () => {
     try {
       const permission = await Audio.requestPermissionsAsync();
@@ -577,7 +617,8 @@ export default function App() {
       if (!uri) throw new Error("Missing recording URI");
       const note: AudioNote = { id: Date.now().toString(), uri, text: "", status: "pending", createdAt: new Date().toLocaleString("ar-EG") };
       await persistAudioNotes([note, ...audioNotes]);
-      Alert.alert("تم حفظ التسجيل", "حُفظ التسجيل على هذا الهاتف. سيظل بانتظار خدمة تحويل صوت إلى نص حقيقية.");
+      if (isOnline === true) void processPendingAudioNotes();
+      else Alert.alert("تم حفظ التسجيل", "حُفظ التسجيل على الهاتف، وسيُرسل للتحويل عند عودة الإنترنت.");
     } catch {
       recordingRef.current = null;
       setAudioRecording(false);
@@ -797,14 +838,15 @@ export default function App() {
                 <View key={note.id} style={styles.audioNoteRow}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.audioDate}>{note.createdAt}</Text>
-                    <Text style={styles.audioStatus}>{note.status === "done" ? "تم التفريغ" : note.status === "processing" ? "جارٍ التفريغ" : "محفوظ — بانتظار خدمة تحويل الصوت إلى نص"}</Text>
+                    <Text style={styles.audioStatus}>{note.status === "done" ? "✓ تم تحويل الصوت إلى نص" : note.status === "processing" ? "⟳ جارٍ تحويل الصوت إلى نص" : "⏳ محفوظ — بانتظار الاتصال أو إعداد الخدمة"}</Text>
                     {note.text ? <Text style={styles.historyText}>{note.text}</Text> : null}
+                    {note.error ? <Text style={styles.audioHint}>{note.error}</Text> : null}
                   </View>
                   <Pressable accessibilityRole="button" accessibilityLabel="تشغيل التسجيل" onPress={() => { void playAudioNote(note); }} style={styles.audioAction}><Text style={styles.smallButtonText}>{playingAudioId === note.id ? "🔊" : "▶"}</Text></Pressable>
                   <Pressable accessibilityRole="button" accessibilityLabel="حذف التسجيل" onPress={() => { void deleteAudioNote(note.id); }} style={styles.audioAction}><Text style={styles.smallButtonText}>🗑</Text></Pressable>
                 </View>
               ))}
-              <Text style={styles.audioHint}>التسجيل محفوظ محليًا. عودة الإنترنت لا تعني اكتمال تحويله؛ لن نعرض «تم التفريغ» قبل نجاح خدمة حقيقية.</Text>
+              <Text style={styles.audioHint}>يُحفظ الصوت على الهاتف، ويُرسل إلى خدمة التحويل عند الاتصال. لا يُعرض نجاح التحويل إلا بعد استلام النص الحقيقي.</Text>
             </View>
 
             <View style={styles.quickPhrasesCard}>
