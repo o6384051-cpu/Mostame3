@@ -717,10 +717,17 @@ export default function App() {
           <View style={styles.historyCard}>
             <Text style={styles.sectionTitle}>سجل المحادثة على هذا الهاتف</Text>
             {conversation.map((entry, index) => (
-              <View key={String(index)} style={styles.historyItem}>
-                <Text style={styles.historySpeaker}>{entry.speaker}</Text>
+              <Pressable
+                key={String(index)}
+                accessibilityRole="button"
+                accessibilityLabel={`إعادة نطق رسالة ${entry.speaker}: ${entry.text}`}
+                accessibilityHint="اضغط لسماع هذه الرسالة مرة أخرى"
+                onPress={() => { void speak(entry.text); }}
+                style={styles.historyItem}
+              >
+                <Text style={styles.historySpeaker}>{entry.speaker} · اضغط لإعادة النطق</Text>
                 <Text style={styles.historyText}>{entry.text}</Text>
-              </View>
+              </Pressable>
             ))}
             <Pressable onPress={() => { setConversation([]); setLastQuestion(""); setConversationHelp(null); }} style={styles.clearHistory}><Text style={styles.smallButtonText}>مسح سجل المحادثة</Text></Pressable>
           </View>
