@@ -412,7 +412,7 @@ export default function App() {
   ) ?? availableSpeechVoices.find((voice) =>
     voice.language.toLowerCase().split("-")[0] === speechLanguage.toLowerCase().split("-")[0],
   );
-  const recognitionLanguageAvailable = recognitionLocales.length === 0 || recognitionLocales.some((locale) =>
+  const recognitionLanguageAvailable = recognitionLocales.some((locale) =>
     locale.toLowerCase() === speechLanguage.toLowerCase() ||
     locale.toLowerCase().split("-")[0] === speechLanguage.toLowerCase().split("-")[0],
   );
@@ -491,10 +491,11 @@ export default function App() {
     const query = search.trim();
     return symbols.filter((item) => {
       const inCategory = item.category === activeCategory;
-      const matches = !query || item.label.includes(query);
+      const displayLabel = localizedSymbolLabels[speechLanguage.split("-")[0]]?.[item.id] ?? item.label;
+      const matches = !query || item.label.includes(query) || displayLabel.toLocaleLowerCase().includes(query.toLocaleLowerCase());
       return (inCategory || Boolean(query)) && matches;
     });
-  }, [activeCategory, search]);
+  }, [activeCategory, search, speechLanguage]);
 
   const speak = async (text: string) => {
     const cleanText = text.trim();
@@ -580,6 +581,7 @@ export default function App() {
   const fullMessage = [sentenceText, typedText.trim()].filter(Boolean).join(" ");
   const uiLang = speechLanguage.split("-")[0];
   const isArabicUI = uiLang === "ar";
+  const rowDirection = isArabicUI ? "row-reverse" : "row";
   const symbolLabel = (item: SymbolItem) => localizedSymbolLabels[uiLang]?.[item.id] ?? item.label;
   const categoryLabel = (category: SymbolCategory, fallback: string) => localizedCategories[uiLang]?.[category] ?? fallback;
   const quickPhrase = (phrase: (typeof quickPhrases)[number]) => localizedQuickPhrases[uiLang]?.[phrase.id] ?? { label: phrase.label, text: phrase.text };
@@ -612,15 +614,15 @@ export default function App() {
         <View style={styles.header}>
           <View style={styles.logo}><Text style={styles.logoText}>م</Text></View>
           <View style={styles.headerCopy}>
-            <Text style={styles.brand}>{t(t("مُستمع"))}</Text>
-            <Text style={styles.tagline}>{t(t("تواصل بلا حواجز"))}</Text>
+            <Text style={styles.brand}>{t("مُستمع")}</Text>
+            <Text style={styles.tagline}>{t("تواصل بلا حواجز")}</Text>
           </View>
-          <View style={styles.freePill}><Text style={styles.freeText}>{t(t("مجاني"))}</Text></View>
+          <View style={styles.freePill}><Text style={styles.freeText}>{t("مجاني")}</Text></View>
         </View>
 
         <View style={styles.welcome}>
-          <Text style={styles.welcomeTitle}>{t(t("كل إنسان له صوت يستحق أن يُسمع"))}</Text>
-          <Text style={styles.welcomeText}>{t(t("اختر كيف تريد أن تتواصل الآن"))}</Text>
+          <Text style={styles.welcomeTitle}>{t("كل إنسان له صوت يستحق أن يُسمع")}</Text>
+          <Text style={styles.welcomeText}>{t("اختر كيف تريد أن تتواصل الآن")}</Text>
         </View>
 
         <View style={styles.modeRow}>
@@ -633,7 +635,7 @@ export default function App() {
         </View>
 
         <View style={styles.languageSelector}>
-          <Text style={styles.languageLabel}>{t(t("لغة الصوت والاستماع"))}</Text>
+          <Text style={styles.languageLabel}>{t("لغة الصوت والاستماع")}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.languageRow}>
             {speechLanguages.map((language) => (
               <Pressable key={language.code} accessibilityRole="button" accessibilityState={{ selected: speechLanguage === language.code, disabled: listening }} disabled={listening} onPress={() => setSpeechLanguage(language.code)} style={[styles.languageChip, speechLanguage === language.code && styles.languageChipActive]}>
@@ -641,53 +643,53 @@ export default function App() {
               </Pressable>
             ))}
           </ScrollView>
-          <Text style={styles.languageHint}>{languageCheckDone ? `النطق: ${matchingSpeechVoice ? "صوت متاح" : "لا يوجد صوت مثبت"} · الاستماع: ${recognitionLocales.length === 0 ? "تعذر التحقق من دعم الخدمة" : recognitionLanguageAvailable ? "اللغة مدعومة" : "اللغة غير مدعومة"}` : "جارٍ فحص اللغات المتاحة على الهاتف..."}</Text>
-          <Text style={styles.languageHint}>قد تحتاج إلى تنزيل صوت اللغة من إعدادات تحويل النص إلى كلام، أو تنزيل حزمة التعرف على الكلام من إعدادات الهاتف. دعم النطق منفصل عن دعم الاستماع.</Text>
+          <Text style={styles.languageHint}>{languageCheckDone ? (isArabicUI ? `النطق: ${matchingSpeechVoice ? "صوت متاح" : "لا يوجد صوت مثبت"} · الاستماع: ${recognitionLocales.length === 0 ? "تعذر التحقق من دعم الخدمة" : recognitionLanguageAvailable ? "اللغة مدعومة" : "اللغة غير مدعومة"}` : uiLang === "fr" ? `Voix : ${matchingSpeechVoice ? "disponible" : "non installée"} · Écoute : ${recognitionLocales.length === 0 ? "support non vérifié" : recognitionLanguageAvailable ? "langue prise en charge" : "langue non prise en charge"}` : uiLang === "es" ? `Voz: ${matchingSpeechVoice ? "disponible" : "no instalada"} · Escucha: ${recognitionLocales.length === 0 ? "soporte no verificado" : recognitionLanguageAvailable ? "idioma compatible" : "idioma no compatible"}` : `Speech: ${matchingSpeechVoice ? "voice available" : "no voice installed"} · Listening: ${recognitionLocales.length === 0 ? "support not verified" : recognitionLanguageAvailable ? "language supported" : "language not supported"}`) : (isArabicUI ? "جارٍ فحص اللغات المتاحة على الهاتف..." : uiLang === "fr" ? "Vérification des langues disponibles sur le téléphone..." : uiLang === "es" ? "Comprobando los idiomas disponibles en el teléfono..." : "Checking languages available on this phone...")}</Text>
+          <Text style={styles.languageHint}>{isArabicUI ? "قد تحتاج إلى تنزيل صوت اللغة من إعدادات تحويل النص إلى كلام، أو تنزيل حزمة التعرف على الكلام من إعدادات الهاتف. دعم النطق منفصل عن دعم الاستماع." : uiLang === "fr" ? "Vous devrez peut-être installer la voix et le pack de reconnaissance dans les réglages du téléphone. La parole et l'écoute sont prises en charge séparément." : uiLang === "es" ? "Puede que debas instalar la voz y el paquete de reconocimiento en los ajustes del teléfono. La voz y la escucha se admiten por separado." : "You may need to install the language voice and recognition pack in phone settings. Speech and listening support are checked separately."}</Text>
         </View>
 
         {mode === "compose" ? (
           <>
             <View style={styles.sectionHeading}>
-              <Text style={styles.sectionTitle}>{t(t("جملتي"))}</Text>
-              <Text style={styles.sectionHint}>{t(t("اضغط الرموز بالترتيب"))}</Text>
+              <Text style={styles.sectionTitle}>{t("جملتي")}</Text>
+              <Text style={styles.sectionHint}>{t("اضغط الرموز بالترتيب")}</Text>
             </View>
             <View style={styles.sentenceCard}>
-              <Text style={styles.sentenceLabel}>{t(t("ستظهر جملتك هنا"))}</Text>
+              <Text style={styles.sentenceLabel}>{t("ستظهر جملتك هنا")}</Text>
               <Text style={styles.sentenceText}>{fullMessage || t("ابدأ باختيار الرموز...")}</Text>
               <TextInput
                 value={typedText}
                 onChangeText={setTypedText}
-                placeholder={t(t("أو اكتب أي جملة تريدها هنا..."))}
+                placeholder={t("أو اكتب أي جملة تريدها هنا...")}
                 placeholderTextColor="#8A9691"
                 multiline
                 textAlign={isArabicUI ? "right" : "left"}
                 style={styles.textInput}
               />
               <View style={styles.actionRow}>
-                <Pressable accessibilityRole="button" accessibilityLabel={t(t("انطق الجملة"))} onPress={() => speak(fullMessage)} style={styles.speakButton}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("انطق الجملة")} onPress={() => speak(fullMessage)} style={styles.speakButton}>
                   <Text style={styles.speakButtonText}>🔊  انطق الجملة</Text>
                 </Pressable>
                 <Pressable style={styles.smallButton} onPress={() => setSentence((current) => current.slice(0, -1))}>
                   <Text style={styles.smallButtonText}>⌫ حذف</Text>
                 </Pressable>
                 <Pressable style={styles.smallButton} onPress={() => { setSentence([]); setTypedText(""); }}>
-                  <Text style={styles.smallButtonText}>{t(t("مسح"))}</Text>
+                  <Text style={styles.smallButtonText}>{t("مسح")}</Text>
                 </Pressable>
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t(t("إضافة جملتي إلى سجل المحادثة"))}
-                accessibilityHint={t(t("يضيف الجملة التي اخترتها إلى سجل المحادثة على هذا الهاتف"))}
+                accessibilityLabel={t("إضافة جملتي إلى سجل المحادثة")}
+                accessibilityHint={t("يضيف الجملة التي اخترتها إلى سجل المحادثة على هذا الهاتف")}
                 onPress={addOwnMessageToConversation}
                 style={[styles.speakButton, { marginTop: 10, minHeight: 46 }]}
               >
-                <Text style={styles.speakButtonText}>{t(t("إضافة جملتي إلى المحادثة"))}</Text>
+                <Text style={styles.speakButtonText}>{t("إضافة جملتي إلى المحادثة")}</Text>
               </Pressable>
             </View>
 
             <View style={styles.quickPhrasesCard}>
-              <Text style={styles.quickPhrasesTitle}>{t(t("عبارات سريعة للمواقف اليومية"))}</Text>
-              <Text style={styles.quickPhrasesHint}>{t(t("اضغط لإضافة العبارة إلى جملتك، ويمكنك تعديلها قبل النطق."))}</Text>
+              <Text style={styles.quickPhrasesTitle}>{t("عبارات سريعة للمواقف اليومية")}</Text>
+              <Text style={styles.quickPhrasesHint}>{t("اضغط لإضافة العبارة إلى جملتك، ويمكنك تعديلها قبل النطق.")}</Text>
               <View style={styles.quickPhrasesGrid}>
                 {quickPhrases.map((phrase) => (
                   <Pressable
@@ -699,22 +701,22 @@ export default function App() {
                     style={styles.quickPhraseButton}
                   >
                     <Text style={styles.quickPhraseIcon}>{phrase.icon}</Text>
-                    <Text style={styles.quickPhraseText}>{phrase.label}</Text>
+                    <Text style={styles.quickPhraseText}>{quickPhrase(phrase).label}</Text>
                   </Pressable>
                 ))}
               </View>
             </View>
 
             <View style={styles.sectionHeading}>
-              <Text style={styles.sectionTitle}>{t(t("اختر الرموز"))}</Text>
-              <Text style={styles.sectionHint}>{t(t("كوّن جملًا من اختيارك"))}</Text>
+              <Text style={styles.sectionTitle}>{t("اختر الرموز")}</Text>
+              <Text style={styles.sectionHint}>{t("كوّن جملًا من اختيارك")}</Text>
             </View>
             <TextInput
               value={search}
               onChangeText={setSearch}
-              placeholder={t(t("ابحث عن رمز..."))}
+              placeholder={t("ابحث عن رمز...")}
               placeholderTextColor="#8A9691"
-              textAlign="right"
+              textAlign={isArabicUI ? "right" : "left"}
               style={styles.searchInput}
             />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>
@@ -736,21 +738,21 @@ export default function App() {
         ) : (
           <View style={styles.listenCard}>
             <Text style={styles.listenIcon}>💬</Text>
-            <Text style={styles.listenTitle}>{t(t("الطرف الآخر يرد الآن"))}</Text>
-            <Text style={styles.listenDescription}>{t(t("يمكنه كتابة رده أو التحدث، وسيظهر الكلام الأصلي كنص. اختر لغة الكلام قبل بدء الاستماع. الرموز اقتراحات مساعدة وليست ترجمة مؤكدة."))}</Text>
+            <Text style={styles.listenTitle}>{t("الطرف الآخر يرد الآن")}</Text>
+            <Text style={styles.listenDescription}>{t("يمكنه كتابة رده أو التحدث، وسيظهر الكلام الأصلي كنص. اختر لغة الكلام قبل بدء الاستماع. الرموز اقتراحات مساعدة وليست ترجمة مؤكدة.")}</Text>
 
-            <TextInput value={replyText} onChangeText={handleReplyTextChange} placeholder={t(t("اكتب رد الطرف الآخر هنا..."))} placeholderTextColor="#8A9691" multiline textAlign="right" style={[styles.textInput, styles.replyInput]} />
+            <TextInput value={replyText} onChangeText={handleReplyTextChange} placeholder={t("اكتب رد الطرف الآخر هنا...")} placeholderTextColor="#8A9691" multiline textAlign="right" style={[styles.textInput, styles.replyInput]} />
             <Pressable accessibilityRole="button" accessibilityLabel={listening ? t("إيقاف الاستماع") : t("بدء الاستماع إلى كلام الطرف الآخر")} accessibilityState={{ busy: listening }} onPress={listening ? stopListening : startListening} style={[styles.micButton, listening && styles.micActive]}>
               <Text style={styles.micButtonText}>{listening ? "■  إيقاف الاستماع" : "🎙️  أو تحدث باستخدام الميكروفون"}</Text>
             </Pressable>
             <View style={styles.transcriptBox}>
-              <Text style={styles.sentenceLabel}>{t(t("الرد الذي سيشاهده الطرف الآخر"))}</Text>
+              <Text style={styles.sentenceLabel}>{t("الرد الذي سيشاهده الطرف الآخر")}</Text>
               <Text style={styles.transcriptText}>{replyText || transcript || t("اكتب الرد أو ابدأ الاستماع...")}</Text>
             </View>
             {conversationHelp ? (
               <View style={styles.conversationHelp}>
                 <Text style={styles.conversationHelpTitle}>🧠 {conversationHelp.title}</Text>
-                <Text style={styles.matchesHint}>{t(t("دي اقتراحات تساعدك ترد. اختار رد وعدّله قبل ما تنطقه."))}</Text>
+                <Text style={styles.matchesHint}>{t("دي اقتراحات تساعدك ترد. اختار رد وعدّله قبل ما تنطقه.")}</Text>
                 <View style={styles.suggestionRow}>
                   {conversationHelp.suggestions.map((suggestion) => (
                     <Pressable key={suggestion} onPress={() => { setTypedText(suggestion); setSentence([]); setMode("compose"); }} style={styles.suggestionChip}>
@@ -762,30 +764,30 @@ export default function App() {
             ) : null}
             {replySymbols.length > 0 ? (
               <View style={styles.matchesPanel}>
-                <Text style={styles.matchesTitle}>{t(t("رموز قد تساعد على فهم الرد"))}</Text>
-                <Text style={styles.matchesHint}>{t(t("يمكن مراجعة النص والرموز معًا؛ لا تختزل هذه الرموز معنى الجملة بالكامل."))}</Text>
+                <Text style={styles.matchesTitle}>{t("رموز قد تساعد على فهم الرد")}</Text>
+                <Text style={styles.matchesHint}>{t("يمكن مراجعة النص والرموز معًا؛ لا تختزل هذه الرموز معنى الجملة بالكامل.")}</Text>
                 <View style={styles.matchRow}>
                   {replySymbols.map((item) => (
-                    <View key={item.id} style={styles.matchChip}><Text style={styles.matchIcon}>{item.icon}</Text><Text style={styles.matchLabel}>{item.label}</Text></View>
+                    <View key={item.id} style={styles.matchChip}><Text style={styles.matchIcon}>{item.icon}</Text><Text style={styles.matchLabel}>{symbolLabel(item)}</Text></View>
                   ))}
                 </View>
               </View>
             ) : null}
             <Pressable onPress={addReplyToConversation} style={[styles.speakButton, styles.replySend]}>
-              <Text style={styles.speakButtonText}>{t(t("إضافة الرد إلى المحادثة"))}</Text>
+              <Text style={styles.speakButtonText}>{t("إضافة الرد إلى المحادثة")}</Text>
             </Pressable>
             <Text style={styles.privacyNote}>لا يحفظ مستمع التسجيلات الصوتية في هذه النسخة. قد تعتمد خدمة تحويل الكلام إلى نص على خدمة التعرف المتاحة في جهازك.</Text>
           </View>
         )}
         {conversation.length > 0 ? (
           <View style={styles.historyCard}>
-            <Text style={styles.sectionTitle}>{t(t("سجل المحادثة على هذا الهاتف"))}</Text>
+            <Text style={styles.sectionTitle}>{t("سجل المحادثة على هذا الهاتف")}</Text>
             {conversation.map((entry, index) => (
               <Pressable
                 key={String(index)}
                 accessibilityRole="button"
                 accessibilityLabel={`إعادة نطق رسالة ${entry.speaker}: ${entry.text}`}
-                accessibilityHint={t(t("اضغط لسماع هذه الرسالة مرة أخرى"))}
+                accessibilityHint={t("اضغط لسماع هذه الرسالة مرة أخرى")}
                 onPress={() => { void speak(entry.text); }}
                 style={styles.historyItem}
               >
@@ -793,35 +795,35 @@ export default function App() {
                 <Text style={styles.historyText}>{entry.text}</Text>
               </Pressable>
             ))}
-            <Pressable onPress={() => { setConversation([]); setLastQuestion(""); setConversationHelp(null); }} style={styles.clearHistory}><Text style={styles.smallButtonText}>{t(t("مسح سجل المحادثة"))}</Text></Pressable>
+            <Pressable onPress={() => { setConversation([]); setLastQuestion(""); setConversationHelp(null); }} style={styles.clearHistory}><Text style={styles.smallButtonText}>{t("مسح سجل المحادثة")}</Text></Pressable>
           </View>
           ) : null}
 
         <View style={styles.profileCard}>
           <Pressable onPress={() => setProfileOpen((value) => !value)} style={styles.profileHeader}>
             <View>
-              <Text style={styles.profileTitle}>{t(t("ملفي وخصوصيتي"))}</Text>
-              <Text style={styles.profileSubtitle}>{t(t("تحكم فيما يمكن قوله أو مشاركته"))}</Text>
+              <Text style={styles.profileTitle}>{t("ملفي وخصوصيتي")}</Text>
+              <Text style={styles.profileSubtitle}>{t("تحكم فيما يمكن قوله أو مشاركته")}</Text>
             </View>
             <Text style={styles.profileToggle}>{profileOpen ? "إخفاء −" : "فتح ＋"}</Text>
           </Pressable>
           {profileOpen ? (
             <View>
-              <Text style={styles.profileGroup}>{t(t("معلومات عامة"))}</Text>
-              <TextInput value={profileName} onChangeText={setProfileName} placeholder={t(t("الاسم الذي ترغب في إظهاره"))} placeholderTextColor="#8A9691" textAlign="right" style={styles.profileInput} />
-              <TextInput value={profileCountry} onChangeText={setProfileCountry} placeholder={t(t("بلدي (اختياري، مثل مصر أو السعودية)"))} placeholderTextColor="#8A9691" textAlign="right" style={styles.profileInput} />
+              <Text style={styles.profileGroup}>{t("معلومات عامة")}</Text>
+              <TextInput value={profileName} onChangeText={setProfileName} placeholder={t("الاسم الذي ترغب في إظهاره")} placeholderTextColor="#8A9691" textAlign="right" style={styles.profileInput} />
+              <TextInput value={profileCountry} onChangeText={setProfileCountry} placeholder={t("بلدي (اختياري، مثل مصر أو السعودية)")} placeholderTextColor="#8A9691" textAlign="right" style={styles.profileInput} />
               <Pressable onPress={() => speak([profileName.trim() ? "اسمي " + profileName.trim() : "", profileCountry.trim() ? "أنا من " + profileCountry.trim() : ""].filter(Boolean).join(". "))} style={[styles.speakButton, { marginTop: 10, minHeight: 48 }]}>
                 <Text style={styles.speakButtonText}>🔊  عرّف بنفسي</Text>
               </Pressable>
-              <Text style={styles.profileGroup}>{t(t("معلومات اختيارية"))}</Text>
-              <TextInput value={communicationNote} onChangeText={setCommunicationNote} placeholder={t(t("أفضل طريقة للتواصل معي (اختياري)"))} placeholderTextColor="#8A9691" textAlign="right" multiline style={styles.profileInput} />
-              <Text style={styles.profileGroup}>{t(t("معلومات حساسة — لا تُنطق تلقائيًا"))}</Text>
-              <TextInput value={medicalNote} onChangeText={setMedicalNote} placeholder={t(t("معلومة صحية تريد إتاحتها عند الضرورة"))} placeholderTextColor="#8A9691" textAlign="right" multiline style={styles.profileInput} />
-              <TextInput value={emergencyContact} onChangeText={setEmergencyContact} placeholder={t(t("رقم أو جهة اتصال للطوارئ"))} placeholderTextColor="#8A9691" textAlign="right" style={styles.profileInput} keyboardType="phone-pad" />
+              <Text style={styles.profileGroup}>{t("معلومات اختيارية")}</Text>
+              <TextInput value={communicationNote} onChangeText={setCommunicationNote} placeholder={t("أفضل طريقة للتواصل معي (اختياري)")} placeholderTextColor="#8A9691" textAlign="right" multiline style={styles.profileInput} />
+              <Text style={styles.profileGroup}>{t("معلومات حساسة — لا تُنطق تلقائيًا")}</Text>
+              <TextInput value={medicalNote} onChangeText={setMedicalNote} placeholder={t("معلومة صحية تريد إتاحتها عند الضرورة")} placeholderTextColor="#8A9691" textAlign="right" multiline style={styles.profileInput} />
+              <TextInput value={emergencyContact} onChangeText={setEmergencyContact} placeholder={t("رقم أو جهة اتصال للطوارئ")} placeholderTextColor="#8A9691" textAlign="right" style={styles.profileInput} keyboardType="phone-pad" />
               <Pressable onPress={confirmSensitiveSpeech} style={styles.sensitiveButton}>
-                <Text style={styles.sensitiveButtonText}>{t(t("مراجعة ثم تأكيد نطق المعلومات الحساسة"))}</Text>
+                <Text style={styles.sensitiveButtonText}>{t("مراجعة ثم تأكيد نطق المعلومات الحساسة")}</Text>
               </Pressable>
-              <Text style={styles.profilePrivacy}>الاسم والبلد وطريقة التواصل تُحفظ على هذا الهاتف لتبقى عند فتح التطبيق مرة أخرى. المعلومة الصحية ورقم الطوارئ لا يُحفظان بعد إغلاق التطبيق. لا تُرسل هذه البيانات إلى خادم في هذه النسخة. لا تكتب معلومات لا ترغب في مشاركتها أو نطقها أمام الآخرين.</Text>
+              <Text style={styles.profilePrivacy}>{isArabicUI ? "الاسم والبلد وطريقة التواصل تُحفظ على هذا الهاتف لتبقى عند فتح التطبيق مرة أخرى. المعلومة الصحية ورقم الطوارئ لا يُحفظان بعد إغلاق التطبيق. لا تُرسل هذه البيانات إلى خادم في هذه النسخة. لا تكتب معلومات لا ترغب في مشاركتها أو نطقها أمام الآخرين." : uiLang === "fr" ? "Le nom, le pays et les préférences de communication sont conservés sur ce téléphone. Les notes médicales et le contact d'urgence ne sont pas conservés après fermeture. Aucune de ces données n'est envoyée à un serveur dans cette version." : uiLang === "es" ? "El nombre, el país y las preferencias de comunicación se guardan en este teléfono. Las notas médicas y el contacto de emergencia no se conservan al cerrar la aplicación. Esta versión no envía estos datos a ningún servidor." : "Your name, country and communication preferences stay on this phone. Medical notes and emergency contact details are not kept after closing the app. This version does not send this data to a server."}</Text>
             </View>
           ) : null}
         </View>
@@ -830,7 +832,7 @@ export default function App() {
           <Text style={styles.emergencyTitle}>🆘  تحتاج مساعدة عاجلة؟</Text>
           <Text style={styles.emergencyText}>اضغط لينطق الهاتف: «أحتاج مساعدة، اتصل بالطوارئ من فضلك»</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="انطق طلب المساعدة العاجلة" onPress={() => speak("أحتاج مساعدة، اتصل بالطوارئ من فضلك")} style={styles.emergencyButton}>
-            <Text style={styles.emergencyButtonText}>{t(t("انطق طلب المساعدة"))}</Text>
+            <Text style={styles.emergencyButtonText}>{t("انطق طلب المساعدة")}</Text>
           </Pressable>
         </View>
 
@@ -843,7 +845,7 @@ export default function App() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#F5F8F6" },
   container: { padding: 18, paddingBottom: 40, maxWidth: 720, width: "100%", alignSelf: "center" },
-  header: { flexDirection: "row-reverse", alignItems: "center", marginBottom: 22 },
+  header: { flexDirection: rowDirection, alignItems: "center", marginBottom: 22 },
   logo: { width: 52, height: 52, borderRadius: 17, backgroundColor: "#176B58", alignItems: "center", justifyContent: "center" },
   logoText: { color: "#FFFFFF", fontSize: 30, fontWeight: "800" },
   headerCopy: { flex: 1, alignItems: "flex-end", marginRight: 12 },
