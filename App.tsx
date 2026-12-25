@@ -651,7 +651,7 @@ export default function App() {
             ))}
             <Pressable onPress={() => { setConversation([]); setLastQuestion(""); setConversationHelp(null); }} style={styles.clearHistory}><Text style={styles.smallButtonText}>مسح سجل المحادثة</Text></Pressable>
           </View>
-        )}
+          ) : null}
 
         <View style={styles.profileCard}>
           <Pressable onPress={() => setProfileOpen((value) => !value)} style={styles.profileHeader}>
