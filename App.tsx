@@ -14,6 +14,8 @@ import {
   View,
 } from "react-native";
 import * as Speech from "expo-speech";
+import * as Haptics from "expo-haptics";
+import * as Clipboard from "expo-clipboard";
 import { Audio } from "expo-av";
 import { transcribeAudioFile } from "./src/services/transcription";
 import {
@@ -603,6 +605,7 @@ export default function App() {
       const result = await Audio.Recording.createAsync(Audio.RecordingOptionsPresets.HIGH_QUALITY);
       recordingRef.current = result.recording;
       setAudioRecording(true);
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } catch {
       Alert.alert("تعذر بدء التسجيل", "تحقق من صلاحية الميكروفون ثم حاول مرة أخرى.");
     }
@@ -613,6 +616,7 @@ export default function App() {
     if (!current) return;
     try {
       await current.stopAndUnloadAsync();
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       const uri = current.getURI();
       recordingRef.current = null;
       setAudioRecording(false);
@@ -639,6 +643,17 @@ export default function App() {
       });
     } catch {
       Alert.alert("تعذر تشغيل التسجيل", "قد يكون الملف الصوتي غير متاح على هذا الهاتف.");
+    }
+  };
+
+  const copyTranscriptionText = async (text: string) => {
+    if (!text.trim()) return;
+    try {
+      await Clipboard.setStringAsync(text);
+      await Haptics.selectionAsync();
+      Alert.alert("تم النسخ", "تم نسخ النص إلى الحافظة.");
+    } catch {
+      Alert.alert("تعذر النسخ", "لم يتمكن مستمع من نسخ النص.");
     }
   };
 
@@ -841,7 +856,7 @@ export default function App() {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.audioDate}>{note.createdAt}</Text>
                     <Text style={styles.audioStatus}>{note.status === "done" ? "✓ تم تحويل الصوت إلى نص" : note.status === "processing" ? "⟳ جارٍ تحويل الصوت إلى نص" : "⏳ محفوظ — بانتظار الاتصال أو إعداد الخدمة"}</Text>
-                    {note.text ? <Text style={styles.historyText}>{note.text}</Text> : null}
+                    {note.text ? <><Text style={styles.historyText}>{note.text}</Text><Pressable accessibilityRole="button" accessibilityLabel="نسخ النص المحول" onPress={() => { void copyTranscriptionText(note.text); }} style={[styles.audioAction, { alignSelf: "flex-start", marginTop: 6, paddingHorizontal: 12 }]}><Text style={styles.smallButtonText}>📋 نسخ النص</Text></Pressable></> : null}
                     {note.error ? <Text style={styles.audioHint}>{note.error}</Text> : null}
                   </View>
                   <Pressable accessibilityRole="button" accessibilityLabel="تشغيل التسجيل" onPress={() => { void playAudioNote(note); }} style={styles.audioAction}><Text style={styles.smallButtonText}>{playingAudioId === note.id ? "🔊" : "▶"}</Text></Pressable>
