@@ -551,10 +551,10 @@ export default function App() {
         </View>
 
         <View style={styles.modeRow}>
-          <Pressable onPress={() => setMode("compose")} style={[styles.modeButton, mode === "compose" && styles.modeActive]}>
+          <Pressable onPress={() => { if (listening) stopListening(); setMode("compose"); }} style={[styles.modeButton, mode === "compose" && styles.modeActive]}>
             <Text style={[styles.modeText, mode === "compose" && styles.modeTextActive]}>🧩  كوّن جملتك</Text>
           </Pressable>
-          <Pressable onPress={() => setMode("reply")} style={[styles.modeButton, mode === "reply" && styles.modeActive]}>
+          <Pressable onPress={() => { if (listening) stopListening(); setMode("reply"); }} style={[styles.modeButton, mode === "reply" && styles.modeActive]}>
             <Text style={[styles.modeText, mode === "reply" && styles.modeTextActive]}>💬  رد الطرف الآخر</Text>
           </Pressable>
         </View>
@@ -646,7 +646,7 @@ export default function App() {
             <Text style={styles.languageLabel}>لغة الكلام</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.languageRow}>
               {speechLanguages.map((language) => (
-                <Pressable key={language.code} accessibilityRole="button" accessibilityState={{ selected: speechLanguage === language.code }} onPress={() => setSpeechLanguage(language.code)} style={[styles.languageChip, speechLanguage === language.code && styles.languageChipActive]}>
+                <Pressable key={language.code} accessibilityRole="button" accessibilityState={{ selected: speechLanguage === language.code, disabled: listening }} disabled={listening} onPress={() => setSpeechLanguage(language.code)} style={[styles.languageChip, speechLanguage === language.code && styles.languageChipActive]}>
                   <Text style={[styles.languageText, speechLanguage === language.code && styles.languageTextActive]}>{language.label}</Text>
                 </Pressable>
               ))}
