@@ -96,6 +96,19 @@ const symbols: SymbolItem[] = [
   { id: "opposite", label: "مقابل", icon: "↔️", category: "places" },
 ];
 
+const quickPhrases: { id: string; label: string; icon: string; text: string }[] = [
+  { id: "time", label: "أحتاج وقتًا للرد", icon: "⏳", text: "أحتاج بعض الوقت للرد، من فضلك انتظر." },
+  { id: "understand", label: "أفهمك لكن لا أتكلم", icon: "🤐", text: "أنا أفهم كلامك، لكن لا أستطيع الرد بالكلام. استخدم هذا التطبيق للتواصل معي." },
+  { id: "write", label: "اكتب لي من فضلك", icon: "✍️", text: "من فضلك اكتب ما تريد قوله على الهاتف." },
+  { id: "slow", label: "تحدث ببطء", icon: "🐢", text: "من فضلك تحدث ببطء وبجمل قصيرة." },
+  { id: "ask", label: "اسألني مباشرة", icon: "🙋", text: "من فضلك تحدث معي مباشرة، ولا تجب بدلًا مني." },
+  { id: "medical", label: "أحتاج مساعدة طبية", icon: "🩺", text: "أحتاج مساعدة طبية. من فضلك اطلب المساعدة." },
+  { id: "pain", label: "أشعر بألم", icon: "🤕", text: "أشعر بألم. من فضلك ساعدني في الوصول إلى طبيب." },
+  { id: "consent", label: "لا أوافق", icon: "✋", text: "لا أوافق. من فضلك توقف واحترم قراري." },
+  { id: "yes", label: "أوافق", icon: "✅", text: "نعم، أوافق." },
+  { id: "thanks", label: "شكرًا لمساعدتك", icon: "❤️", text: "شكرًا لصبرك ومساعدتك لي." },
+];
+
 const speechAliases: Record<string, string[]> = {
   food: ["أكل", "اكل", "طعام", "وجبة", "جوعان", "جائع", "جعان", "عايز آكل", "نفسي في أكل"],
   water: ["مياه", "ماء", "اشرب", "شرب", "عطشان", "عطشانة", "عايز أشرب", "محتاج مياه"],
@@ -569,6 +582,26 @@ export default function App() {
               </View>
             </View>
 
+            <View style={styles.quickPhrasesCard}>
+              <Text style={styles.quickPhrasesTitle}>عبارات سريعة للمواقف اليومية</Text>
+              <Text style={styles.quickPhrasesHint}>اضغط لإضافة العبارة إلى جملتك، ويمكنك تعديلها قبل النطق.</Text>
+              <View style={styles.quickPhrasesGrid}>
+                {quickPhrases.map((phrase) => (
+                  <Pressable
+                    key={phrase.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={phrase.label}
+                    accessibilityHint="إضافة العبارة إلى جملتك لتراجعها قبل النطق"
+                    onPress={() => { setSentence([]); setTypedText(phrase.text); }}
+                    style={styles.quickPhraseButton}
+                  >
+                    <Text style={styles.quickPhraseIcon}>{phrase.icon}</Text>
+                    <Text style={styles.quickPhraseText}>{phrase.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+
             <View style={styles.sectionHeading}>
               <Text style={styles.sectionTitle}>اختر الرموز</Text>
               <Text style={styles.sectionHint}>كوّن جملًا من اختيارك</Text>
@@ -727,6 +760,13 @@ const styles = StyleSheet.create({
   speakButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   smallButton: { minHeight: 46, paddingHorizontal: 13, borderRadius: 12, backgroundColor: "#EDF3EF", alignItems: "center", justifyContent: "center" },
   smallButtonText: { color: "#385A4D", fontWeight: "700" },
+  quickPhrasesCard: { backgroundColor: "#EEF6F0", borderRadius: 18, padding: 14, marginBottom: 20, borderWidth: 1, borderColor: "#D8E9DD" },
+  quickPhrasesTitle: { color: "#173D34", fontSize: 17, fontWeight: "800", textAlign: "right" },
+  quickPhrasesHint: { color: "#6D8178", fontSize: 12, lineHeight: 19, textAlign: "right", marginTop: 5, marginBottom: 10 },
+  quickPhrasesGrid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
+  quickPhraseButton: { width: "48%", minHeight: 76, flexGrow: 1, backgroundColor: "#FFFFFF", borderRadius: 13, borderWidth: 1, borderColor: "#DCE8E0", alignItems: "center", justifyContent: "center", padding: 8 },
+  quickPhraseIcon: { fontSize: 23, marginBottom: 4 },
+  quickPhraseText: { color: "#294B3F", fontSize: 13, fontWeight: "700", textAlign: "center" },
   searchInput: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2EAE5", borderRadius: 13, paddingHorizontal: 14, paddingVertical: 12, color: "#173D34", fontSize: 15, marginBottom: 11 },
   categoryRow: { flexDirection: "row-reverse", gap: 8, paddingBottom: 12 },
   categoryChip: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2EAE5", paddingHorizontal: 13, paddingVertical: 10, borderRadius: 20 },
