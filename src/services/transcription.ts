@@ -1,3 +1,5 @@
+declare const process: { env: Record<string, string | undefined> };
+
 import * as FileSystem from "expo-file-system/legacy";
 
 const TRANSCRIPTION_API_URL = process.env.EXPO_PUBLIC_TRANSCRIPTION_API_URL || "";
