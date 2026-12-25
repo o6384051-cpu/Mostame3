@@ -358,6 +358,9 @@ export default function App() {
   const [conversation, setConversation] = useState<{ speaker: string; text: string }[]>([]);
   const [listening, setListening] = useState(false);
   const [speechLanguage, setSpeechLanguage] = useState("ar-EG");
+  const [availableSpeechVoices, setAvailableSpeechVoices] = useState<Awaited<ReturnType<typeof Speech.getAvailableVoicesAsync>>>([]);
+  const [recognitionLocales, setRecognitionLocales] = useState<string[]>([]);
+  const [languageCheckDone, setLanguageCheckDone] = useState(false);
   const [search, setSearch] = useState("");
   const [spokenMatches, setSpokenMatches] = useState<SymbolItem[]>([]);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -369,6 +372,31 @@ export default function App() {
   const [conversationHelp, setConversationHelp] = useState<ConversationHelp | null>(null);
   const [lastQuestion, setLastQuestion] = useState("");
   const [profileLoaded, setProfileLoaded] = useState(false);
+
+  // Check the real language capabilities of this phone instead of assuming every listed language works.
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      Speech.getAvailableVoicesAsync().catch(() => []),
+      ExpoSpeechRecognitionModule.getSupportedLocales().catch(() => null),
+    ]).then(([voices, recognition]) => {
+      if (!active) return;
+      setAvailableSpeechVoices(voices);
+      setRecognitionLocales(recognition?.locales ?? []);
+      setLanguageCheckDone(true);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const matchingSpeechVoice = availableSpeechVoices.find((voice) =>
+    voice.language.toLowerCase() === speechLanguage.toLowerCase(),
+  ) ?? availableSpeechVoices.find((voice) =>
+    voice.language.toLowerCase().split("-")[0] === speechLanguage.toLowerCase().split("-")[0],
+  );
+  const recognitionLanguageAvailable = recognitionLocales.length === 0 || recognitionLocales.some((locale) =>
+    locale.toLowerCase() === speechLanguage.toLowerCase() ||
+    locale.toLowerCase().split("-")[0] === speechLanguage.toLowerCase().split("-")[0],
+  );
 
   // Keep only non-sensitive profile preferences on this device.
   // Medical notes and emergency contact details are deliberately never persisted.
@@ -458,8 +486,12 @@ export default function App() {
     try {
       // A short tactile pulse confirms that the speak action was pressed.
       Vibration.vibrate(70);
+      if (!matchingSpeechVoice) {
+        Alert.alert("الصوت غير مثبت لهذه اللغة", "الهاتف لا يعرض صوتًا متاحًا لهذه اللغة. افتح إعدادات تحويل النص إلى كلام في الهاتف وثبّت صوت اللغة، ثم أعد المحاولة.");
+        return;
+      }
       await Speech.stop();
-      Speech.speak(cleanText, { language: speechLanguage, rate: 0.88, pitch: 1.0 });
+      Speech.speak(cleanText, { voice: matchingSpeechVoice.identifier, language: matchingSpeechVoice.language, rate: 0.88, pitch: 1.0, onError: () => Alert.alert("تعذر نطق اللغة", "محرك تحويل النص إلى كلام في الهاتف لم يتمكن من تشغيل الصوت المختار.") });
     } catch {
       Alert.alert("النطق غير متاح", "تأكد من وجود محرك تحويل النص إلى كلام على الهاتف.");
     }
@@ -470,6 +502,10 @@ export default function App() {
       const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if (!permission.granted) {
         Alert.alert("إذن الميكروفون مطلوب", "اسمح لتطبيق مستمع باستخدام الميكروفون والتعرف على الكلام.");
+        return;
+      }
+      if (languageCheckDone && !recognitionLanguageAvailable) {
+        Alert.alert("لغة الاستماع غير مدعومة", "خدمة التعرف على الكلام في الهاتف لا تعلن دعم هذه اللغة. جرّب تثبيت حزمة اللغة أو اختيار لغة أخرى.");
         return;
       }
       setTranscript("");
@@ -578,7 +614,8 @@ export default function App() {
               </Pressable>
             ))}
           </ScrollView>
-          <Text style={styles.languageHint}>يؤثر الاختيار على التعرف على الكلام وصوت النطق. اكتب النص باللغة التي تريد نطقها.</Text>
+          <Text style={styles.languageHint}>{languageCheckDone ? `النطق: ${matchingSpeechVoice ? "صوت متاح" : "لا يوجد صوت مثبت"} · الاستماع: ${recognitionLocales.length === 0 ? "تعذر التحقق من دعم الخدمة" : recognitionLanguageAvailable ? "اللغة مدعومة" : "اللغة غير مدعومة"}` : "جارٍ فحص اللغات المتاحة على الهاتف..."}</Text>
+          <Text style={styles.languageHint}>قد تحتاج إلى تنزيل صوت اللغة من إعدادات تحويل النص إلى كلام، أو تنزيل حزمة التعرف على الكلام من إعدادات الهاتف. دعم النطق منفصل عن دعم الاستماع.</Text>
         </View>
 
         {mode === "compose" ? (
