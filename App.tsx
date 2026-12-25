@@ -668,7 +668,7 @@ export default function App() {
               <Pressable onPress={confirmSensitiveSpeech} style={styles.sensitiveButton}>
                 <Text style={styles.sensitiveButtonText}>مراجعة ثم تأكيد نطق المعلومات الحساسة</Text>
               </Pressable>
-              <Text style={styles.profilePrivacy}>هذه البيانات تبقى في ذاكرة الشاشة الحالية فقط في هذه النسخة، ولا تُرسل إلى خادم. أغلق التطبيق أو أعد تحميله لمسحها. لا تكتب معلومات لا ترغب في نطقها أمام الآخرين.</Text>
+              <Text style={styles.profilePrivacy}>الاسم والبلد وطريقة التواصل تُحفظ على هذا الهاتف لتبقى عند فتح التطبيق مرة أخرى. المعلومة الصحية ورقم الطوارئ لا يُحفظان بعد إغلاق التطبيق. لا تُرسل هذه البيانات إلى خادم في هذه النسخة. لا تكتب معلومات لا ترغب في مشاركتها أو نطقها أمام الآخرين.</Text>
             </View>
           ) : null}
         </View>
