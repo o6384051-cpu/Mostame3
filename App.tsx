@@ -467,6 +467,15 @@ export default function App() {
 
   const stopListening = () => ExpoSpeechRecognitionModule.stop();
 
+  // Keep the same understanding aids available when the other person types instead of speaking.
+  const handleReplyTextChange = (value: string) => {
+    setReplyText(value);
+    setSpokenMatches(deriveSpeechSymbols(value));
+    setConversationHelp(
+      value.trim() ? getConversationHelp(value, profileName, profileCountry, lastQuestion) : null,
+    );
+  };
+
   const addSymbol = (item: SymbolItem) => setSentence((current) => [...current, item.label]);
   const addReplyToConversation = () => {
     const cleanReply = replyText.trim();
@@ -593,7 +602,7 @@ export default function App() {
             <Text style={styles.listenIcon}>💬</Text>
             <Text style={styles.listenTitle}>الطرف الآخر يرد الآن</Text>
             <Text style={styles.listenDescription}>يمكنه كتابة رده أو التحدث، وسيظهر للشخص غير الناطق كنص ورموز مقترحة. الاقتراحات مساعدة وليست تفسيرًا مؤكدًا للمعنى.</Text>
-            <TextInput value={replyText} onChangeText={setReplyText} placeholder="اكتب رد الطرف الآخر هنا..." placeholderTextColor="#8A9691" multiline textAlign="right" style={[styles.textInput, styles.replyInput]} />
+            <TextInput value={replyText} onChangeText={handleReplyTextChange} placeholder="اكتب رد الطرف الآخر هنا..." placeholderTextColor="#8A9691" multiline textAlign="right" style={[styles.textInput, styles.replyInput]} />
             <Pressable onPress={listening ? stopListening : startListening} style={[styles.micButton, listening && styles.micActive]}>
               <Text style={styles.micButtonText}>{listening ? "■  إيقاف الاستماع" : "🎙️  أو تحدث باستخدام الميكروفون"}</Text>
             </Pressable>
