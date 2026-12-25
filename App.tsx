@@ -109,6 +109,13 @@ const quickPhrases: { id: string; label: string; icon: string; text: string }[] 
   { id: "thanks", label: "شكرًا لمساعدتك", icon: "❤️", text: "شكرًا لصبرك ومساعدتك لي." },
 ];
 
+const speechLanguages = [
+  { code: "ar-EG", label: "العربية" },
+  { code: "en-US", label: "English" },
+  { code: "fr-FR", label: "Français" },
+  { code: "es-ES", label: "Español" },
+];
+
 const speechAliases: Record<string, string[]> = {
   food: ["أكل", "اكل", "طعام", "وجبة", "جوعان", "جائع", "جعان", "عايز آكل", "نفسي في أكل"],
   water: ["مياه", "ماء", "اشرب", "شرب", "عطشان", "عطشانة", "عايز أشرب", "محتاج مياه"],
@@ -350,6 +357,7 @@ export default function App() {
   const [replyText, setReplyText] = useState("");
   const [conversation, setConversation] = useState<{ speaker: string; text: string }[]>([]);
   const [listening, setListening] = useState(false);
+  const [speechLanguage, setSpeechLanguage] = useState("ar-EG");
   const [search, setSearch] = useState("");
   const [spokenMatches, setSpokenMatches] = useState<SymbolItem[]>([]);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -468,7 +476,7 @@ export default function App() {
       setSpokenMatches([]);
       setConversationHelp(null);
       ExpoSpeechRecognitionModule.start({
-        lang: "ar-EG",
+        lang: speechLanguage,
         interimResults: true,
         maxAlternatives: 1,
         continuous: false,
@@ -634,7 +642,15 @@ export default function App() {
           <View style={styles.listenCard}>
             <Text style={styles.listenIcon}>💬</Text>
             <Text style={styles.listenTitle}>الطرف الآخر يرد الآن</Text>
-            <Text style={styles.listenDescription}>يمكنه كتابة رده أو التحدث، وسيظهر للشخص غير الناطق كنص ورموز مقترحة. الاقتراحات مساعدة وليست تفسيرًا مؤكدًا للمعنى.</Text>
+            <Text style={styles.listenDescription}>يمكنه كتابة رده أو التحدث، وسيظهر الكلام الأصلي كنص. اختر لغة الكلام قبل بدء الاستماع. الرموز اقتراحات مساعدة وليست ترجمة مؤكدة.</Text>
+            <Text style={styles.languageLabel}>لغة الكلام</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.languageRow}>
+              {speechLanguages.map((language) => (
+                <Pressable key={language.code} accessibilityRole="button" accessibilityState={{ selected: speechLanguage === language.code }} onPress={() => setSpeechLanguage(language.code)} style={[styles.languageChip, speechLanguage === language.code && styles.languageChipActive]}>
+                  <Text style={[styles.languageText, speechLanguage === language.code && styles.languageTextActive]}>{language.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
             <TextInput value={replyText} onChangeText={handleReplyTextChange} placeholder="اكتب رد الطرف الآخر هنا..." placeholderTextColor="#8A9691" multiline textAlign="right" style={[styles.textInput, styles.replyInput]} />
             <Pressable accessibilityRole="button" accessibilityLabel={listening ? "إيقاف الاستماع" : "بدء الاستماع إلى كلام الطرف الآخر"} accessibilityState={{ busy: listening }} onPress={listening ? stopListening : startListening} style={[styles.micButton, listening && styles.micActive]}>
               <Text style={styles.micButtonText}>{listening ? "■  إيقاف الاستماع" : "🎙️  أو تحدث باستخدام الميكروفون"}</Text>
@@ -780,7 +796,13 @@ const styles = StyleSheet.create({
   listenCard: { backgroundColor: "#FFFFFF", borderRadius: 22, padding: 20, alignItems: "center", borderWidth: 1, borderColor: "#E2EAE5", marginBottom: 20 },
   listenIcon: { fontSize: 48, marginBottom: 8 },
   listenTitle: { color: "#173D34", fontSize: 21, fontWeight: "800" },
-  listenDescription: { color: "#6D8178", textAlign: "center", lineHeight: 23, marginTop: 8, marginBottom: 18 },
+  listenDescription: { color: "#6D8178", textAlign: "center", lineHeight: 23, marginTop: 8, marginBottom: 12 },
+  languageLabel: { color: "#385A4D", fontSize: 13, fontWeight: "800", textAlign: "right", width: "100%", marginTop: 4, marginBottom: 7 },
+  languageRow: { flexDirection: "row", gap: 8, paddingBottom: 14, alignSelf: "stretch" },
+  languageChip: { borderWidth: 1, borderColor: "#DCE6E0", backgroundColor: "#FFFFFF", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
+  languageChipActive: { backgroundColor: "#DCEFE5", borderColor: "#176B58" },
+  languageText: { color: "#52665E", fontSize: 13, fontWeight: "700" },
+  languageTextActive: { color: "#176B58" },
   micButton: { backgroundColor: "#176B58", borderRadius: 15, minHeight: 54, paddingHorizontal: 24, alignItems: "center", justifyContent: "center", width: "100%" },
   micActive: { backgroundColor: "#B44343" },
   micButtonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
