@@ -511,6 +511,16 @@ export default function App() {
     setSpokenMatches([]);
     setConversationHelp(null);
   };
+  const addOwnMessageToConversation = () => {
+    const cleanMessage = fullMessage.trim();
+    if (!cleanMessage) {
+      Alert.alert("لا توجد جملة لإضافتها", "كوّن جملتك بالرموز أو اكتبها أولًا.");
+      return;
+    }
+    setConversation((current) => [...current, { speaker: "أنا", text: cleanMessage }]);
+    setSentence([]);
+    setTypedText("");
+  };
   const replySymbols = useMemo(() => deriveSpeechSymbols(replyText || transcript), [replyText, transcript]);
   const fullMessage = [sentenceText, typedText.trim()].filter(Boolean).join(" ");
   const confirmSensitiveSpeech = () => {
@@ -600,6 +610,15 @@ export default function App() {
                   <Text style={styles.smallButtonText}>مسح</Text>
                 </Pressable>
               </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="إضافة جملتي إلى سجل المحادثة"
+                accessibilityHint="يضيف الجملة التي اخترتها إلى سجل المحادثة على هذا الهاتف"
+                onPress={addOwnMessageToConversation}
+                style={[styles.speakButton, { marginTop: 10, minHeight: 46 }]}
+              >
+                <Text style={styles.speakButtonText}>إضافة جملتي إلى المحادثة</Text>
+              </Pressable>
             </View>
 
             <View style={styles.quickPhrasesCard}>
