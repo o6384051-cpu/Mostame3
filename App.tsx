@@ -557,7 +557,7 @@ export default function App() {
                 style={styles.textInput}
               />
               <View style={styles.actionRow}>
-                <Pressable style={styles.speakButton} onPress={() => speak(fullMessage)}>
+                <Pressable accessibilityRole="button" accessibilityLabel="انطق الجملة" onPress={() => speak(fullMessage)} style={styles.speakButton}>
                   <Text style={styles.speakButtonText}>🔊  انطق الجملة</Text>
                 </Pressable>
                 <Pressable style={styles.smallButton} onPress={() => setSentence((current) => current.slice(0, -1))}>
@@ -590,7 +590,7 @@ export default function App() {
             </ScrollView>
             <View style={styles.symbolGrid}>
               {filteredSymbols.map((item) => (
-                <Pressable key={item.id} onPress={() => addSymbol(item)} style={styles.symbolCard}>
+                <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.label}، إضافة إلى الجملة`} accessibilityHint="اضغط لإضافة هذا الرمز إلى جملتك" onPress={() => addSymbol(item)} style={styles.symbolCard}>
                   <Text style={styles.symbolIcon}>{item.icon}</Text>
                   <Text style={styles.symbolLabel}>{item.label}</Text>
                 </Pressable>
@@ -603,7 +603,7 @@ export default function App() {
             <Text style={styles.listenTitle}>الطرف الآخر يرد الآن</Text>
             <Text style={styles.listenDescription}>يمكنه كتابة رده أو التحدث، وسيظهر للشخص غير الناطق كنص ورموز مقترحة. الاقتراحات مساعدة وليست تفسيرًا مؤكدًا للمعنى.</Text>
             <TextInput value={replyText} onChangeText={handleReplyTextChange} placeholder="اكتب رد الطرف الآخر هنا..." placeholderTextColor="#8A9691" multiline textAlign="right" style={[styles.textInput, styles.replyInput]} />
-            <Pressable onPress={listening ? stopListening : startListening} style={[styles.micButton, listening && styles.micActive]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={listening ? "إيقاف الاستماع" : "بدء الاستماع إلى كلام الطرف الآخر"} accessibilityState={{ busy: listening }} onPress={listening ? stopListening : startListening} style={[styles.micButton, listening && styles.micActive]}>
               <Text style={styles.micButtonText}>{listening ? "■  إيقاف الاستماع" : "🎙️  أو تحدث باستخدام الميكروفون"}</Text>
             </Pressable>
             <View style={styles.transcriptBox}>
@@ -685,7 +685,7 @@ export default function App() {
         <View style={styles.emergencyCard}>
           <Text style={styles.emergencyTitle}>🆘  تحتاج مساعدة عاجلة؟</Text>
           <Text style={styles.emergencyText}>اضغط لينطق الهاتف: «أحتاج مساعدة، اتصل بالطوارئ من فضلك»</Text>
-          <Pressable onPress={() => speak("أحتاج مساعدة، اتصل بالطوارئ من فضلك")} style={styles.emergencyButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="انطق طلب المساعدة العاجلة" onPress={() => speak("أحتاج مساعدة، اتصل بالطوارئ من فضلك")} style={styles.emergencyButton}>
             <Text style={styles.emergencyButtonText}>انطق طلب المساعدة</Text>
           </Pressable>
         </View>
