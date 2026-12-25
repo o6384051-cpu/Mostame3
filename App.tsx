@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   Alert,
   SafeAreaView,
@@ -18,6 +19,8 @@ import {
 } from "expo-speech-recognition";
 
 type SymbolCategory = "people" | "needs" | "feelings" | "places" | "questions" | "actions";
+
+const LOCAL_PROFILE_KEY = "mostame3.profile.v1";
 
 type SymbolItem = {
   id: string;
@@ -344,6 +347,46 @@ export default function App() {
   const [emergencyContact, setEmergencyContact] = useState("");
   const [conversationHelp, setConversationHelp] = useState<ConversationHelp | null>(null);
   const [lastQuestion, setLastQuestion] = useState("");
+  const [profileLoaded, setProfileLoaded] = useState(false);
+
+  // Keep only non-sensitive profile preferences on this device.
+  // Medical notes and emergency contact details are deliberately never persisted.
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(LOCAL_PROFILE_KEY)
+      .then((stored) => {
+        if (!active || !stored) return;
+        const profile = JSON.parse(stored) as {
+          name?: string;
+          country?: string;
+          communicationNote?: string;
+        };
+        setProfileName(typeof profile.name === "string" ? profile.name : "");
+        setProfileCountry(typeof profile.country === "string" ? profile.country : "");
+        setCommunicationNote(typeof profile.communicationNote === "string" ? profile.communicationNote : "");
+      })
+      .catch(() => {
+        // The app remains usable if local storage is unavailable.
+      })
+      .finally(() => {
+        if (active) setProfileLoaded(true);
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!profileLoaded) return;
+    AsyncStorage.setItem(
+      LOCAL_PROFILE_KEY,
+      JSON.stringify({
+        name: profileName,
+        country: profileCountry,
+        communicationNote,
+      }),
+    ).catch(() => {
+      // Do not interrupt communication if the device cannot save preferences.
+    });
+  }, [profileLoaded, profileName, profileCountry, communicationNote]);
 
   const updateQuestionContext = (spoken: string) => {
     const clean = spoken.trim();
