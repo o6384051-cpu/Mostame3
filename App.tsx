@@ -611,7 +611,7 @@ export default function App() {
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" backgroundColor="#F5F8F6" />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}>
+        <View style={[styles.header, { flexDirection: rowDirection }]}>
           <View style={styles.logo}><Text style={styles.logoText}>م</Text></View>
           <View style={styles.headerCopy}>
             <Text style={styles.brand}>{t("مُستمع")}</Text>
@@ -627,10 +627,10 @@ export default function App() {
 
         <View style={styles.modeRow}>
           <Pressable onPress={() => { if (listening) stopListening(); setMode("compose"); }} style={[styles.modeButton, mode === "compose" && styles.modeActive]}>
-            <Text style={[styles.modeText, mode === "compose" && styles.modeTextActive]}>🧩  كوّن جملتك</Text>
+            <Text style={[styles.modeText, mode === "compose" && styles.modeTextActive]}>{t("🧩  كوّن جملتك")}</Text>
           </Pressable>
           <Pressable onPress={() => { if (listening) stopListening(); setMode("reply"); }} style={[styles.modeButton, mode === "reply" && styles.modeActive]}>
-            <Text style={[styles.modeText, mode === "reply" && styles.modeTextActive]}>💬  رد الطرف الآخر</Text>
+            <Text style={[styles.modeText, mode === "reply" && styles.modeTextActive]}>{t("💬  رد الطرف الآخر")}</Text>
           </Pressable>
         </View>
 
@@ -667,10 +667,10 @@ export default function App() {
               />
               <View style={styles.actionRow}>
                 <Pressable accessibilityRole="button" accessibilityLabel={t("انطق الجملة")} onPress={() => speak(fullMessage)} style={styles.speakButton}>
-                  <Text style={styles.speakButtonText}>🔊  انطق الجملة</Text>
+                  <Text style={styles.speakButtonText}>{t("🔊  انطق الجملة")}</Text>
                 </Pressable>
                 <Pressable style={styles.smallButton} onPress={() => setSentence((current) => current.slice(0, -1))}>
-                  <Text style={styles.smallButtonText}>⌫ حذف</Text>
+                  <Text style={styles.smallButtonText}>{t("⌫ حذف")}</Text>
                 </Pressable>
                 <Pressable style={styles.smallButton} onPress={() => { setSentence([]); setTypedText(""); }}>
                   <Text style={styles.smallButtonText}>{t("مسح")}</Text>
@@ -741,9 +741,9 @@ export default function App() {
             <Text style={styles.listenTitle}>{t("الطرف الآخر يرد الآن")}</Text>
             <Text style={styles.listenDescription}>{t("يمكنه كتابة رده أو التحدث، وسيظهر الكلام الأصلي كنص. اختر لغة الكلام قبل بدء الاستماع. الرموز اقتراحات مساعدة وليست ترجمة مؤكدة.")}</Text>
 
-            <TextInput value={replyText} onChangeText={handleReplyTextChange} placeholder={t("اكتب رد الطرف الآخر هنا...")} placeholderTextColor="#8A9691" multiline textAlign="right" style={[styles.textInput, styles.replyInput]} />
+            <TextInput value={replyText} onChangeText={handleReplyTextChange} placeholder={t("اكتب رد الطرف الآخر هنا...")} placeholderTextColor="#8A9691" multiline textAlign={isArabicUI ? "right" : "left"} style={[styles.textInput, styles.replyInput]} />
             <Pressable accessibilityRole="button" accessibilityLabel={listening ? t("إيقاف الاستماع") : t("بدء الاستماع إلى كلام الطرف الآخر")} accessibilityState={{ busy: listening }} onPress={listening ? stopListening : startListening} style={[styles.micButton, listening && styles.micActive]}>
-              <Text style={styles.micButtonText}>{listening ? "■  إيقاف الاستماع" : "🎙️  أو تحدث باستخدام الميكروفون"}</Text>
+              <Text style={styles.micButtonText}>{listening ? (isArabicUI ? "■  إيقاف الاستماع" : uiLang === "fr" ? "■  Arrêter l'écoute" : uiLang === "es" ? "■  Detener escucha" : "■  Stop listening") : (isArabicUI ? "🎙️  أو تحدث باستخدام الميكروفون" : uiLang === "fr" ? "🎙️  Parler avec le microphone" : uiLang === "es" ? "🎙️  Habla usando el micrófono" : "🎙️  Speak using the microphone")}</Text>
             </Pressable>
             <View style={styles.transcriptBox}>
               <Text style={styles.sentenceLabel}>{t("الرد الذي سيشاهده الطرف الآخر")}</Text>
@@ -832,7 +832,7 @@ export default function App() {
           <Text style={styles.emergencyTitle}>🆘  تحتاج مساعدة عاجلة؟</Text>
           <Text style={styles.emergencyText}>اضغط لينطق الهاتف: «أحتاج مساعدة، اتصل بالطوارئ من فضلك»</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="انطق طلب المساعدة العاجلة" onPress={() => speak("أحتاج مساعدة، اتصل بالطوارئ من فضلك")} style={styles.emergencyButton}>
-            <Text style={styles.emergencyButtonText}>{t("انطق طلب المساعدة")}</Text>
+            <Text style={styles.emergencyButtonText}>{isArabicUI ? "انطق طلب المساعدة" : uiLang === "fr" ? "Prononcer la demande d’aide" : uiLang === "es" ? "Decir solicitud de ayuda" : "Speak help request"}</Text>
           </Pressable>
         </View>
 
@@ -845,7 +845,7 @@ export default function App() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#F5F8F6" },
   container: { padding: 18, paddingBottom: 40, maxWidth: 720, width: "100%", alignSelf: "center" },
-  header: { flexDirection: rowDirection, alignItems: "center", marginBottom: 22 },
+  header: { flexDirection: "row-reverse", alignItems: "center", marginBottom: 22 },
   logo: { width: 52, height: 52, borderRadius: 17, backgroundColor: "#176B58", alignItems: "center", justifyContent: "center" },
   logoText: { color: "#FFFFFF", fontSize: 30, fontWeight: "800" },
   headerCopy: { flex: 1, alignItems: "flex-end", marginRight: 12 },
