@@ -378,7 +378,7 @@ export default function App() {
     let active = true;
     Promise.all([
       Speech.getAvailableVoicesAsync().catch(() => []),
-      ExpoSpeechRecognitionModule.getSupportedLocales().catch(() => null),
+      ExpoSpeechRecognitionModule.getSupportedLocales({}).catch(() => null),
     ]).then(([voices, recognition]) => {
       if (!active) return;
       setAvailableSpeechVoices(voices);
