@@ -553,7 +553,7 @@ export default function App() {
     );
   };
 
-  const addSymbol = (item: SymbolItem) => setSentence((current) => [...current, symbolLabel(item)]);
+  const addSymbol = (item: SymbolItem) => setSentence((current) => [...current, localizedSymbolLabels[speechLanguage.split("-")[0]]?.[item.id] ?? item.label]);
   const addReplyToConversation = () => {
     const cleanReply = replyText.trim();
     if (!cleanReply) {
@@ -610,7 +610,7 @@ export default function App() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={[styles.safe, { direction: isArabicUI ? "rtl" : "ltr" }]}>
       <StatusBar barStyle="dark-content" backgroundColor="#F5F8F6" />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={[styles.header, { flexDirection: rowDirection }]}>
@@ -807,7 +807,7 @@ export default function App() {
               <Text style={styles.profileTitle}>{t("ملفي وخصوصيتي")}</Text>
               <Text style={styles.profileSubtitle}>{t("تحكم فيما يمكن قوله أو مشاركته")}</Text>
             </View>
-            <Text style={styles.profileToggle}>{profileOpen ? "إخفاء −" : "فتح ＋"}</Text>
+            <Text style={styles.profileToggle}>{profileOpen ? t("إخفاء −") : t("فتح ＋")}</Text>
           </Pressable>
           {profileOpen ? (
             <View>
