@@ -409,12 +409,14 @@ export default function App() {
   useEffect(() => {
     let active = true;
     AsyncStorage.getItem(AUDIO_QUEUE_KEY).then((raw) => {
-      if (!active || !raw) return;
+      if (!active) return;
+      if (!raw) { setAudioNotesLoaded(true); return; }
       try {
         const restored = JSON.parse(raw) as AudioNote[];
+        const hadInterruptedItems = restored.some((note) => note.status === "processing");
         const safeRestored = restored.map((note) => note.status === "processing" ? { ...note, status: "pending" as const } : note);
         setAudioNotes(safeRestored);
-        if (safeRestored.some((note) => note.status === "processing")) void AsyncStorage.setItem(AUDIO_QUEUE_KEY, JSON.stringify(safeRestored));
+        if (hadInterruptedItems) void AsyncStorage.setItem(AUDIO_QUEUE_KEY, JSON.stringify(safeRestored));
       } catch { setAudioNotes([]); }
       setAudioNotesLoaded(true);
     }).catch(() => { setAudioNotesLoaded(true); Alert.alert("تعذر تحميل التسجيلات", "لم نتمكن من قراءة التسجيلات المحفوظة على الهاتف."); });
