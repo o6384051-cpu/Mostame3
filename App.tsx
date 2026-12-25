@@ -459,7 +459,7 @@ export default function App() {
       // A short tactile pulse confirms that the speak action was pressed.
       Vibration.vibrate(70);
       await Speech.stop();
-      Speech.speak(cleanText, { language: "ar-EG", rate: 0.88, pitch: 1.0 });
+      Speech.speak(cleanText, { language: speechLanguage, rate: 0.88, pitch: 1.0 });
     } catch {
       Alert.alert("النطق غير متاح", "تأكد من وجود محرك تحويل النص إلى كلام على الهاتف.");
     }
@@ -559,6 +559,18 @@ export default function App() {
           </Pressable>
         </View>
 
+        <View style={styles.languageSelector}>
+          <Text style={styles.languageLabel}>لغة الصوت والاستماع</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.languageRow}>
+            {speechLanguages.map((language) => (
+              <Pressable key={language.code} accessibilityRole="button" accessibilityState={{ selected: speechLanguage === language.code, disabled: listening }} disabled={listening} onPress={() => setSpeechLanguage(language.code)} style={[styles.languageChip, speechLanguage === language.code && styles.languageChipActive]}>
+                <Text style={[styles.languageText, speechLanguage === language.code && styles.languageTextActive]}>{language.label}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <Text style={styles.languageHint}>يؤثر الاختيار على التعرف على الكلام وصوت النطق. اكتب النص باللغة التي تريد نطقها.</Text>
+        </View>
+
         {mode === "compose" ? (
           <>
             <View style={styles.sectionHeading}>
@@ -643,14 +655,7 @@ export default function App() {
             <Text style={styles.listenIcon}>💬</Text>
             <Text style={styles.listenTitle}>الطرف الآخر يرد الآن</Text>
             <Text style={styles.listenDescription}>يمكنه كتابة رده أو التحدث، وسيظهر الكلام الأصلي كنص. اختر لغة الكلام قبل بدء الاستماع. الرموز اقتراحات مساعدة وليست ترجمة مؤكدة.</Text>
-            <Text style={styles.languageLabel}>لغة الكلام</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.languageRow}>
-              {speechLanguages.map((language) => (
-                <Pressable key={language.code} accessibilityRole="button" accessibilityState={{ selected: speechLanguage === language.code, disabled: listening }} disabled={listening} onPress={() => setSpeechLanguage(language.code)} style={[styles.languageChip, speechLanguage === language.code && styles.languageChipActive]}>
-                  <Text style={[styles.languageText, speechLanguage === language.code && styles.languageTextActive]}>{language.label}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
+
             <TextInput value={replyText} onChangeText={handleReplyTextChange} placeholder="اكتب رد الطرف الآخر هنا..." placeholderTextColor="#8A9691" multiline textAlign="right" style={[styles.textInput, styles.replyInput]} />
             <Pressable accessibilityRole="button" accessibilityLabel={listening ? "إيقاف الاستماع" : "بدء الاستماع إلى كلام الطرف الآخر"} accessibilityState={{ busy: listening }} onPress={listening ? stopListening : startListening} style={[styles.micButton, listening && styles.micActive]}>
               <Text style={styles.micButtonText}>{listening ? "■  إيقاف الاستماع" : "🎙️  أو تحدث باستخدام الميكروفون"}</Text>
@@ -798,6 +803,8 @@ const styles = StyleSheet.create({
   listenTitle: { color: "#173D34", fontSize: 21, fontWeight: "800" },
   listenDescription: { color: "#6D8178", textAlign: "center", lineHeight: 23, marginTop: 8, marginBottom: 12 },
   languageLabel: { color: "#385A4D", fontSize: 13, fontWeight: "800", textAlign: "right", width: "100%", marginTop: 4, marginBottom: 7 },
+  languageSelector: { backgroundColor: "#EEF6F0", borderRadius: 15, padding: 12, marginBottom: 18, borderWidth: 1, borderColor: "#D8E9DD" },
+  languageHint: { color: "#6D8178", fontSize: 11, lineHeight: 17, textAlign: "right", marginTop: 2 },
   languageRow: { flexDirection: "row", gap: 8, paddingBottom: 14, alignSelf: "stretch" },
   languageChip: { borderWidth: 1, borderColor: "#DCE6E0", backgroundColor: "#FFFFFF", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
   languageChipActive: { backgroundColor: "#DCEFE5", borderColor: "#176B58" },
