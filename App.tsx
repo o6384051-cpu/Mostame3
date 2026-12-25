@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import NetInfo from "@react-native-community/netinfo";
 import {
   Alert,
   SafeAreaView,
@@ -391,6 +392,15 @@ export default function App() {
   const [conversationHelp, setConversationHelp] = useState<ConversationHelp | null>(null);
   const [lastQuestion, setLastQuestion] = useState("");
   const [profileLoaded, setProfileLoaded] = useState(false);
+  const [isOnline, setIsOnline] = useState<boolean | null>(null);
+
+  // Monitor connectivity so the app can safely react when internet returns.
+  useEffect(() => {
+    const unsubscribe = NetInfo.addEventListener((state) => {
+      setIsOnline(Boolean(state.isConnected && state.isInternetReachable !== false));
+    });
+    return () => unsubscribe();
+  }, []);
 
   // Check the real language capabilities of this phone instead of assuming every listed language works.
   useEffect(() => {
@@ -625,6 +635,8 @@ export default function App() {
           </View>
           <View style={styles.freePill}><Text style={styles.freeText}>{t("مجاني")}</Text></View>
         </View>
+
+        <Text style={{ color: isOnline === null ? "#82928B" : isOnline ? "#176B58" : "#A66A22", fontSize: 12, textAlign: isArabicUI ? "right" : "left", marginBottom: 12 }} accessibilityRole="text">{isOnline === null ? (isArabicUI ? "جارٍ فحص الاتصال…" : uiLang === "fr" ? "Vérification de la connexion…" : uiLang === "es" ? "Comprobando conexión…" : "Checking connection…") : isOnline ? (isArabicUI ? "متصل بالإنترنت" : uiLang === "fr" ? "Connecté à Internet" : uiLang === "es" ? "Conectado a Internet" : "Connected to the internet") : (isArabicUI ? "لا يوجد اتصال بالإنترنت" : uiLang === "fr" ? "Hors ligne" : uiLang === "es" ? "Sin conexión" : "Offline")}</Text>
 
         <View style={styles.welcome}>
           <Text style={[styles.welcomeTitle, { textAlign: isArabicUI ? "right" : "left" }]}>{t("كل إنسان له صوت يستحق أن يُسمع")}</Text>
