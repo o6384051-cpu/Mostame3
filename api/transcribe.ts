@@ -1,10 +1,8 @@
-import type { IncomingMessage, ServerResponse } from "http";
+declare const process: { env: Record<string, string | undefined> };
+declare const Buffer: { from(value: string, encoding: string): Uint8Array };
 
-type Request = IncomingMessage & { method?: string; body?: unknown };
-type Response = ServerResponse & {
-  status: (code: number) => Response;
-  json: (value: unknown) => void;
-};
+type Request = { method?: string; body?: unknown; headers?: Record<string, string | string[] | undefined> };
+type Response = { status: (code: number) => Response; json: (value: unknown) => void };
 
 const MAX_BASE64_LENGTH = 4_000_000;
 
@@ -73,7 +71,7 @@ export default async function handler(req: Request, res: Response) {
     }
     const bytes = Buffer.from(audioBase64, "base64");
     const form = new FormData();
-    form.append("file", new Blob([bytes], { type: mimeType }), mimeType.includes("wav") ? "recording.wav" : "recording.m4a");
+    form.append("file", new Blob([Uint8Array.from(bytes)], { type: mimeType }), mimeType.includes("wav") ? "recording.wav" : "recording.m4a");
     form.append("model", "whisper-1");
     form.append("language", "ar");
     form.append("prompt", "تسجيل صوتي باللهجة المصرية العامية في مصر.");
