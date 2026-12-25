@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
 import {
@@ -14,6 +14,7 @@ import {
   View,
 } from "react-native";
 import * as Speech from "expo-speech";
+import { Audio } from "expo-av";
 import {
   ExpoSpeechRecognitionModule,
   useSpeechRecognitionEvent,
@@ -22,6 +23,8 @@ import {
 type SymbolCategory = "people" | "needs" | "feelings" | "places" | "questions" | "actions";
 
 const LOCAL_PROFILE_KEY = "mostame3.profile.v1";
+const AUDIO_QUEUE_KEY = "@mostame_audio_queue";
+type AudioNote = { id: string; uri: string; text: string; status: "pending" | "processing" | "done"; createdAt: string };
 
 type SymbolItem = {
   id: string;
@@ -393,13 +396,28 @@ export default function App() {
   const [lastQuestion, setLastQuestion] = useState("");
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean | null>(null);
+  const [audioNotes, setAudioNotes] = useState<AudioNote[]>([]);
+  const [audioRecording, setAudioRecording] = useState(false);
+  const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
+  const recordingRef = useRef<Audio.Recording | null>(null);
+  const soundRef = useRef<Audio.Sound | null>(null);
 
-  // Monitor connectivity so the app can safely react when internet returns.
+  // Load locally saved recordings and monitor connectivity.
   useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(AUDIO_QUEUE_KEY).then((raw) => {
+      if (!active || !raw) return;
+      try { setAudioNotes(JSON.parse(raw) as AudioNote[]); } catch { setAudioNotes([]); }
+    }).catch(() => Alert.alert("تعذر تحميل التسجيلات", "لم نتمكن من قراءة التسجيلات المحفوظة على الهاتف."));
     const unsubscribe = NetInfo.addEventListener((state) => {
       setIsOnline(Boolean(state.isConnected && state.isInternetReachable !== false));
     });
-    return () => unsubscribe();
+    return () => { active = false; unsubscribe(); };
+  }, []);
+
+  useEffect(() => () => {
+    if (soundRef.current) void soundRef.current.unloadAsync();
+    if (recordingRef.current) void recordingRef.current.stopAndUnloadAsync().catch(() => undefined);
   }, []);
 
   // Check the real language capabilities of this phone instead of assuming every listed language works.
@@ -525,6 +543,70 @@ export default function App() {
     } catch {
       Alert.alert(t("النطق غير متاح"), t("تأكد من وجود محرك تحويل النص إلى كلام على الهاتف."));
     }
+  };
+
+  const persistAudioNotes = async (next: AudioNote[]) => {
+    setAudioNotes(next);
+    await AsyncStorage.setItem(AUDIO_QUEUE_KEY, JSON.stringify(next));
+  };
+
+  const startAudioRecording = async () => {
+    try {
+      const permission = await Audio.requestPermissionsAsync();
+      if (permission.status !== "granted") {
+        Alert.alert("صلاحية الميكروفون مطلوبة", "اسمح لمستمع باستخدام الميكروفون لتسجيل ملاحظة صوتية.");
+        return;
+      }
+      await Audio.setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true });
+      const result = await Audio.Recording.createAsync(Audio.RecordingOptionsPresets.HIGH_QUALITY);
+      recordingRef.current = result.recording;
+      setAudioRecording(true);
+    } catch {
+      Alert.alert("تعذر بدء التسجيل", "تحقق من صلاحية الميكروفون ثم حاول مرة أخرى.");
+    }
+  };
+
+  const stopAudioRecording = async () => {
+    const current = recordingRef.current;
+    if (!current) return;
+    try {
+      await current.stopAndUnloadAsync();
+      const uri = current.getURI();
+      recordingRef.current = null;
+      setAudioRecording(false);
+      if (!uri) throw new Error("Missing recording URI");
+      const note: AudioNote = { id: Date.now().toString(), uri, text: "", status: "pending", createdAt: new Date().toLocaleString("ar-EG") };
+      await persistAudioNotes([note, ...audioNotes]);
+      Alert.alert("تم حفظ التسجيل", "حُفظ التسجيل على هذا الهاتف. سيظل بانتظار خدمة تحويل صوت إلى نص حقيقية.");
+    } catch {
+      recordingRef.current = null;
+      setAudioRecording(false);
+      Alert.alert("تعذر حفظ التسجيل", "حدثت مشكلة أثناء إيقاف التسجيل أو حفظه.");
+    }
+  };
+
+  const playAudioNote = async (note: AudioNote) => {
+    try {
+      if (soundRef.current) { await soundRef.current.unloadAsync(); soundRef.current = null; }
+      const result = await Audio.Sound.createAsync({ uri: note.uri }, { shouldPlay: true });
+      soundRef.current = result.sound;
+      setPlayingAudioId(note.id);
+      result.sound.setOnPlaybackStatusUpdate((status) => {
+        if (status.isLoaded && status.didJustFinish) setPlayingAudioId(null);
+      });
+    } catch {
+      Alert.alert("تعذر تشغيل التسجيل", "قد يكون الملف الصوتي غير متاح على هذا الهاتف.");
+    }
+  };
+
+  const deleteAudioNote = async (id: string) => {
+    const note = audioNotes.find((item) => item.id === id);
+    if (note && playingAudioId === id && soundRef.current) {
+      await soundRef.current.unloadAsync().catch(() => undefined);
+      soundRef.current = null;
+      setPlayingAudioId(null);
+    }
+    await persistAudioNotes(audioNotes.filter((item) => item.id !== id));
   };
 
   const startListening = async () => {
@@ -703,6 +785,26 @@ export default function App() {
               >
                 <Text style={styles.speakButtonText}>{t("إضافة جملتي إلى المحادثة")}</Text>
               </Pressable>
+            </View>
+
+            <View style={styles.audioCard}>
+              <Text style={[styles.sectionTitle, { textAlign: isArabicUI ? "right" : "left" }]}>🎙️ التسجيلات الصوتية</Text>
+              <Text style={[styles.audioHint, { textAlign: isArabicUI ? "right" : "left" }]}>{isOnline === false ? "غير متصل: يمكنك التسجيل والحفظ على الهاتف." : "يمكنك تسجيل رسالة صوتية والاحتفاظ بها على الهاتف."}</Text>
+              <Pressable accessibilityRole="button" onPress={() => { void (audioRecording ? stopAudioRecording() : startAudioRecording()); }} style={[styles.audioRecordButton, audioRecording && styles.audioStopButton]}>
+                <Text style={styles.speakButtonText}>{audioRecording ? "⏹ إيقاف وحفظ التسجيل" : "🎙️ بدء تسجيل صوتي"}</Text>
+              </Pressable>
+              {audioNotes.length === 0 ? <Text style={styles.audioHint}>لا توجد تسجيلات محفوظة بعد.</Text> : audioNotes.map((note) => (
+                <View key={note.id} style={styles.audioNoteRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.audioDate}>{note.createdAt}</Text>
+                    <Text style={styles.audioStatus}>{note.status === "done" ? "تم التفريغ" : note.status === "processing" ? "جارٍ التفريغ" : "محفوظ — بانتظار خدمة تحويل الصوت إلى نص"}</Text>
+                    {note.text ? <Text style={styles.historyText}>{note.text}</Text> : null}
+                  </View>
+                  <Pressable accessibilityRole="button" accessibilityLabel="تشغيل التسجيل" onPress={() => { void playAudioNote(note); }} style={styles.audioAction}><Text style={styles.smallButtonText}>{playingAudioId === note.id ? "🔊" : "▶"}</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="حذف التسجيل" onPress={() => { void deleteAudioNote(note.id); }} style={styles.audioAction}><Text style={styles.smallButtonText}>🗑</Text></Pressable>
+                </View>
+              ))}
+              <Text style={styles.audioHint}>التسجيل محفوظ محليًا. عودة الإنترنت لا تعني اكتمال تحويله؛ لن نعرض «تم التفريغ» قبل نجاح خدمة حقيقية.</Text>
             </View>
 
             <View style={styles.quickPhrasesCard}>
@@ -891,6 +993,14 @@ const styles = StyleSheet.create({
   speakButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   smallButton: { minHeight: 46, paddingHorizontal: 13, borderRadius: 12, backgroundColor: "#EDF3EF", alignItems: "center", justifyContent: "center" },
   smallButtonText: { color: "#385A4D", fontWeight: "700" },
+  audioCard: { backgroundColor: "#FFFFFF", borderRadius: 18, padding: 15, marginBottom: 20, borderWidth: 1, borderColor: "#DCE8E0" },
+  audioHint: { color: "#6D8178", fontSize: 12, lineHeight: 19, marginTop: 7, marginBottom: 9 },
+  audioRecordButton: { backgroundColor: "#176B58", borderRadius: 12, minHeight: 48, alignItems: "center", justifyContent: "center", marginVertical: 8 },
+  audioStopButton: { backgroundColor: "#B44343" },
+  audioNoteRow: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#F3F7F4", borderRadius: 12, padding: 10, marginTop: 8 },
+  audioDate: { color: "#52665E", fontSize: 11 },
+  audioStatus: { color: "#176B58", fontSize: 12, fontWeight: "700", marginTop: 3 },
+  audioAction: { minWidth: 38, minHeight: 38, borderRadius: 9, backgroundColor: "#E5EFE8", alignItems: "center", justifyContent: "center" },
   quickPhrasesCard: { backgroundColor: "#EEF6F0", borderRadius: 18, padding: 14, marginBottom: 20, borderWidth: 1, borderColor: "#D8E9DD" },
   quickPhrasesTitle: { color: "#173D34", fontSize: 17, fontWeight: "800", textAlign: "right" },
   quickPhrasesHint: { color: "#6D8178", fontSize: 12, lineHeight: 19, textAlign: "right", marginTop: 5, marginBottom: 10 },
