@@ -880,7 +880,7 @@ export default function App() {
             <View style={styles.quickPhrasesCard}>
               <Text style={[styles.quickPhrasesTitle, { textAlign: isArabicUI ? "right" : "left" }]}>{t("عبارات سريعة للمواقف اليومية")}</Text>
               <Text style={[styles.quickPhrasesHint, { textAlign: isArabicUI ? "right" : "left" }]}>{t("اضغط لإضافة العبارة إلى جملتك، ويمكنك تعديلها قبل النطق.")}</Text>
-              <View style={[styles.quickPhrasesGrid, { flexDirection: rowDirection }]}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.quickPhrasesGrid, { flexDirection: rowDirection }]}>
                 {quickPhrases.map((phrase) => (
                   <Pressable
                     key={phrase.id}
@@ -894,7 +894,7 @@ export default function App() {
                     <Text style={styles.quickPhraseText}>{quickPhrase(phrase).label}</Text>
                   </Pressable>
                 ))}
-              </View>
+              </ScrollView>
             </View>
 
             <View style={styles.sectionHeading}>
@@ -980,7 +980,7 @@ export default function App() {
                 accessibilityLabel={`${t("إعادة نطق رسالة")} ${t(entry.speaker)}: ${entry.text}`}
                 accessibilityHint={t("اضغط لسماع هذه الرسالة مرة أخرى")}
                 onPress={() => { void speak(entry.text); }}
-                style={styles.historyItem}
+                style={[styles.historyItem, entry.speaker === "أنا" ? styles.historyOwn : styles.historyOther]}
               >
                 <Text style={[styles.historySpeaker, { textAlign: isArabicUI ? "right" : "left" }]}>{t(entry.speaker)} · {t("اضغط لإعادة النطق")}</Text>
                 <Text style={[styles.historyText, { textAlign: isArabicUI ? "right" : "left" }]}>{entry.text}</Text>
@@ -1081,8 +1081,8 @@ const styles = StyleSheet.create({
   quickPhrasesCard: { backgroundColor: "#EEF6F0", borderRadius: 18, padding: 14, marginBottom: 20, borderWidth: 1, borderColor: "#D8E9DD" },
   quickPhrasesTitle: { color: "#173D34", fontSize: 17, fontWeight: "800", textAlign: "right" },
   quickPhrasesHint: { color: "#6D8178", fontSize: 12, lineHeight: 19, textAlign: "right", marginTop: 5, marginBottom: 10 },
-  quickPhrasesGrid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
-  quickPhraseButton: { width: "48%", minHeight: 76, flexGrow: 1, backgroundColor: "#FFFFFF", borderRadius: 13, borderWidth: 1, borderColor: "#DCE8E0", alignItems: "center", justifyContent: "center", padding: 8 },
+  quickPhrasesGrid: { flexDirection: "row-reverse", gap: 8, paddingVertical: 2 },
+  quickPhraseButton: { width: 210, minHeight: 76, backgroundColor: "#FFFFFF", borderRadius: 13, borderWidth: 1, borderColor: "#DCE8E0", alignItems: "center", justifyContent: "center", padding: 8 },
   quickPhraseIcon: { fontSize: 23, marginBottom: 4 },
   quickPhraseText: { color: "#294B3F", fontSize: 13, fontWeight: "700", textAlign: "center" },
   searchInput: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2EAE5", borderRadius: 13, paddingHorizontal: 14, paddingVertical: 12, color: "#173D34", fontSize: 15, marginBottom: 11 },
@@ -1115,9 +1115,11 @@ const styles = StyleSheet.create({
   replyInput: { width: "100%", marginBottom: 12, minHeight: 90 },
   replySend: { width: "100%", marginTop: 14 },
   historyCard: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 16, borderWidth: 1, borderColor: "#E2EAE5", marginBottom: 20 },
-  historyItem: { backgroundColor: "#F3F7F4", borderRadius: 13, padding: 12, marginTop: 9 },
+  historyItem: { maxWidth: "94%", borderRadius: 16, padding: 14, marginTop: 10, borderWidth: 1 },
+  historyOwn: { alignSelf: "flex-start", backgroundColor: "#E1F2E6", borderColor: "#C5E3CF" },
+  historyOther: { alignSelf: "stretch", backgroundColor: "#E5F1FC", borderColor: "#C9DFF2" },
   historySpeaker: { color: "#176B58", fontSize: 12, fontWeight: "800", textAlign: "right" },
-  historyText: { color: "#173D34", fontSize: 16, textAlign: "right", lineHeight: 25, marginTop: 4 },
+  historyText: { color: "#173D34", fontSize: 19, fontWeight: "800", textAlign: "right", lineHeight: 30, marginTop: 6 },
   clearHistory: { alignSelf: "flex-start", marginTop: 12, padding: 10, backgroundColor: "#EDF3EF", borderRadius: 10 },
   matchesPanel: { width: "100%", marginTop: 14, backgroundColor: "#F0F7F2", borderRadius: 15, padding: 13 },
   conversationHelp: { width: "100%", marginTop: 14, backgroundColor: "#FFF8E8", borderRadius: 15, padding: 13, borderWidth: 1, borderColor: "#F0E2BD" },
