@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
 import {
   Alert,
+  Modal,
   SafeAreaView,
   ScrollView,
   StatusBar,
@@ -112,6 +113,10 @@ const quickPhrases: { id: string; label: string; icon: string; text: string }[] 
   { id: "medical", label: "أحتاج مساعدة طبية", icon: "🩺", text: "أحتاج مساعدة طبية. من فضلك اطلب المساعدة." },
   { id: "pain", label: "أشعر بألم", icon: "🤕", text: "أشعر بألم. من فضلك ساعدني في الوصول إلى طبيب." },
   { id: "consent", label: "لا أوافق", icon: "✋", text: "لا أوافق. من فضلك توقف واحترم قراري." },
+  { id: "fine", label: "أنا بخير، شكرًا", icon: "😊", text: "أنا بخير، شكرًا." },
+  { id: "closer", label: "تحدث ببطء وقرب الهاتف", icon: "📱", text: "ممكن تتكلم ببطء وتقرب الموبايل؟" },
+  { id: "typing", label: "ثواني بكتب لك الرد", icon: "⌨️", text: "ثواني بكتب لك الرد." },
+  { id: "where-exact", label: "أين المكان بالضبط؟", icon: "📍", text: "أين المكان بالضبط؟" },
   { id: "yes", label: "أوافق", icon: "✅", text: "نعم، أوافق." },
   { id: "thanks", label: "شكرًا لمساعدتك", icon: "❤️", text: "شكرًا لصبرك ومساعدتك لي." },
 ];
@@ -382,6 +387,8 @@ export default function App() {
   const [transcript, setTranscript] = useState("");
   const [replyText, setReplyText] = useState("");
   const [conversation, setConversation] = useState<{ speaker: string; text: string }[]>([]);
+  const [bigText, setBigText] = useState("");
+  const [bigTextVisible, setBigTextVisible] = useState(false);
   const [listening, setListening] = useState(false);
   const [speechLanguage, setSpeechLanguage] = useState("ar-EG");
   const [availableSpeechVoices, setAvailableSpeechVoices] = useState<Awaited<ReturnType<typeof Speech.getAvailableVoicesAsync>>>([]);
@@ -514,13 +521,14 @@ export default function App() {
     });
   };
 
-  useSpeechRecognitionEvent("start", () => setListening(true));
+  useSpeechRecognitionEvent("start", () => { setListening(true); void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); });
   useSpeechRecognitionEvent("end", () => setListening(false));
   useSpeechRecognitionEvent("result", (event) => {
     const spoken = event.results?.[0]?.transcript ?? "";
     if (spoken) {
       setTranscript(spoken);
       setReplyText(spoken);
+      if (event.isFinal) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSpokenMatches(deriveSpeechSymbols(spoken));
       setConversationHelp(getConversationHelp(spoken, profileName, profileCountry, lastQuestion));
       updateQuestionContext(spoken);
@@ -681,6 +689,7 @@ export default function App() {
       setTranscript("");
       setSpokenMatches([]);
       setConversationHelp(null);
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       ExpoSpeechRecognitionModule.start({
         lang: speechLanguage,
         interimResults: true,
@@ -711,6 +720,7 @@ export default function App() {
       return;
     }
     setConversation((current) => [...current, { speaker: "الطرف الآخر", text: cleanReply }]);
+    setBigText(cleanReply);
     updateQuestionContext(cleanReply);
     setReplyText("");
     setTranscript("");
@@ -774,6 +784,7 @@ export default function App() {
             <Text style={styles.tagline}>{t("تواصل بلا حواجز")}</Text>
           </View>
           <View style={styles.freePill}><Text style={styles.freeText}>{t("مجاني")}</Text></View>
+          <Pressable accessibilityRole="button" accessibilityLabel="بدء محادثة جديدة ومسح المحادثة الحالية" onPress={() => Alert.alert("محادثة جديدة", "هل تريد مسح المحادثة الحالية والبدء من جديد؟", [{ text: "إلغاء", style: "cancel" }, { text: "مسح", style: "destructive", onPress: () => { setConversation([]); setReplyText(""); setTranscript(""); setSentence([]); setTypedText(""); setLastQuestion(""); setConversationHelp(null); setBigText(""); } }])} style={styles.newChatButton}><Text style={styles.newChatButtonText}>＋</Text></Pressable>
         </View>
 
         <Text style={{ color: isOnline === null ? "#82928B" : isOnline ? "#176B58" : "#A66A22", fontSize: 12, textAlign: isArabicUI ? "right" : "left", marginBottom: 12 }} accessibilityRole="text">{isOnline === null ? (isArabicUI ? "جارٍ فحص الاتصال…" : uiLang === "fr" ? "Vérification de la connexion…" : uiLang === "es" ? "Comprobando conexión…" : "Checking connection…") : isOnline ? (isArabicUI ? "متصل بالإنترنت" : uiLang === "fr" ? "Connecté à Internet" : uiLang === "es" ? "Conectado a Internet" : "Connected to the internet") : (isArabicUI ? "لا يوجد اتصال بالإنترنت" : uiLang === "fr" ? "Hors ligne" : uiLang === "es" ? "Sin conexión" : "Offline")}</Text>
@@ -876,7 +887,7 @@ export default function App() {
                     accessibilityRole="button"
                     accessibilityLabel={quickPhrase(phrase).label}
                     accessibilityHint={t("إضافة العبارة إلى جملتك لتراجعها قبل النطق")}
-                    onPress={() => { setSentence([]); setTypedText(quickPhrase(phrase).text); }}
+                    onPress={() => { const text = quickPhrase(phrase).text; setSentence([]); setTypedText(""); setConversation((current) => [...current, { speaker: "أنا", text }]); void speak(text); }}
                     style={styles.quickPhraseButton}
                   >
                     <Text style={styles.quickPhraseIcon}>{phrase.icon}</Text>
@@ -927,6 +938,7 @@ export default function App() {
             <View style={styles.transcriptBox}>
               <Text style={[styles.sentenceLabel, { textAlign: isArabicUI ? "right" : "left" }]}>{t("الرد الذي سيشاهده الطرف الآخر")}</Text>
               <Text style={[styles.transcriptText, { textAlign: isArabicUI ? "right" : "left" }]}>{replyText || transcript || t("اكتب الرد أو ابدأ الاستماع...")}</Text>
+              {replyText.trim() ? <Pressable accessibilityRole="button" onPress={() => { setBigText(replyText.trim()); setBigTextVisible(true); }} style={styles.bigTextButton}><Text style={styles.bigTextButtonText}>⛶ تكبير للشخص الآخر</Text></Pressable> : null}
             </View>
             {conversationHelp ? (
               <View style={styles.conversationHelp}>
@@ -1017,6 +1029,12 @@ export default function App() {
 
         <Text style={styles.footer}>{t("مستمع — لأن التواصل حق للجميع ❤️")}</Text>
       </ScrollView>
+      <Modal visible={bigTextVisible} animationType="fade" supportedOrientations={["portrait","landscape"]} onRequestClose={() => setBigTextVisible(false)}>
+        <SafeAreaView style={styles.bigTextScreen}>
+          <Pressable accessibilityRole="button" onPress={() => setBigTextVisible(false)} style={styles.bigTextClose}><Text style={styles.bigTextCloseText}>✕ إغلاق</Text></Pressable>
+          <Text accessibilityRole="text" style={styles.bigTextMessage}>{bigText}</Text>
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -1130,5 +1148,13 @@ const styles = StyleSheet.create({
   emergencyText: { color: "#8E655B", textAlign: "right", lineHeight: 22, marginTop: 6, marginBottom: 12 },
   emergencyButton: { backgroundColor: "#B94B38", borderRadius: 12, minHeight: 46, alignItems: "center", justifyContent: "center" },
   emergencyButtonText: { color: "#FFFFFF", fontWeight: "800", fontSize: 15 },
+  newChatButton: { width: 38, height: 38, borderRadius: 12, backgroundColor: "#FCEBE7", alignItems: "center", justifyContent: "center", marginLeft: 8 },
+  newChatButtonText: { color: "#A94332", fontSize: 24, fontWeight: "800" },
+  bigTextButton: { alignSelf: "stretch", marginTop: 12, minHeight: 42, borderRadius: 11, backgroundColor: "#E3EEF9", alignItems: "center", justifyContent: "center" },
+  bigTextButtonText: { color: "#24527A", fontSize: 14, fontWeight: "800" },
+  bigTextScreen: { flex: 1, backgroundColor: "#E8F2FC", padding: 22, justifyContent: "space-between" },
+  bigTextClose: { alignSelf: "flex-start", backgroundColor: "#FFFFFF", borderRadius: 12, paddingHorizontal: 18, paddingVertical: 12 },
+  bigTextCloseText: { color: "#244B70", fontSize: 17, fontWeight: "800" },
+  bigTextMessage: { flex: 1, textAlign: "center", textAlignVertical: "center", color: "#173D5D", fontSize: 38, lineHeight: 54, fontWeight: "900", paddingVertical: 30 },
   footer: { color: "#82928B", textAlign: "center", fontSize: 13, marginTop: 24 },
 });
