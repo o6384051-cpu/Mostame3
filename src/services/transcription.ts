@@ -14,7 +14,7 @@ export async function transcribeAudioFile(uri: string): Promise<string> {
   });
   if (!audioBase64) throw new Error("ملف التسجيل فارغ أو غير متاح.");
   const lowerUri = uri.toLowerCase();
-  const mimeType = lowerUri.endsWith(".wav") ? "audio/wav" : lowerUri.endsWith(".3gp") ? "audio/3gpp" : "audio/m4a";
+  const mimeType = lowerUri.endsWith(".wav") ? "audio/wav" : lowerUri.endsWith(".3gp") ? "audio/3gpp" : "audio/mp4";
   const response = await fetch(TRANSCRIPTION_API_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
