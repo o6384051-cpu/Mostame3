@@ -809,6 +809,26 @@ export default function App() {
           <Text style={styles.languageHint}>{isArabicUI ? "قد تحتاج إلى تنزيل صوت اللغة من إعدادات تحويل النص إلى كلام، أو تنزيل حزمة التعرف على الكلام من إعدادات الهاتف. دعم النطق منفصل عن دعم الاستماع." : uiLang === "fr" ? "Vous devrez peut-être installer la voix et le pack de reconnaissance dans les réglages du téléphone. La parole et l'écoute sont prises en charge séparément." : uiLang === "es" ? "Puede que debas instalar la voz y el paquete de reconocimiento en los ajustes del teléfono. La voz y la escucha se admiten por separado." : "You may need to install the language voice and recognition pack in phone settings. Speech and listening support are checked separately."}</Text>
         </View>
 
+        {conversation.length > 0 ? (
+          <View style={styles.historyCard}>
+            <Text style={[styles.sectionTitle, { textAlign: isArabicUI ? "right" : "left" }]}>{t("سجل المحادثة على هذا الهاتف")}</Text>
+            {conversation.map((entry, index) => (
+              <Pressable
+                key={String(index)}
+                accessibilityRole="button"
+                accessibilityLabel={`${t("إعادة نطق رسالة")} ${t(entry.speaker)}: ${entry.text}`}
+                accessibilityHint={t("اضغط لسماع هذه الرسالة مرة أخرى")}
+                onPress={() => { void speak(entry.text); }}
+                style={[styles.historyItem, entry.speaker === "أنا" ? styles.historyOwn : styles.historyOther]}
+              >
+                <Text style={[styles.historySpeaker, { textAlign: isArabicUI ? "right" : "left" }]}>{t(entry.speaker)} · {t("اضغط لإعادة النطق")}</Text>
+                <Text style={[styles.historyText, { textAlign: isArabicUI ? "right" : "left" }]}>{entry.text}</Text>
+              </Pressable>
+            ))}
+            <Pressable onPress={() => { setConversation([]); setLastQuestion(""); setConversationHelp(null); }} style={styles.clearHistory}><Text style={styles.smallButtonText}>{t("مسح سجل المحادثة")}</Text></Pressable>
+          </View>
+          ) : null}
+
         {<>
 
           <>
@@ -966,25 +986,7 @@ export default function App() {
           </View>
           </>
         </>}
-        {conversation.length > 0 ? (
-          <View style={styles.historyCard}>
-            <Text style={[styles.sectionTitle, { textAlign: isArabicUI ? "right" : "left" }]}>{t("سجل المحادثة على هذا الهاتف")}</Text>
-            {conversation.map((entry, index) => (
-              <Pressable
-                key={String(index)}
-                accessibilityRole="button"
-                accessibilityLabel={`${t("إعادة نطق رسالة")} ${t(entry.speaker)}: ${entry.text}`}
-                accessibilityHint={t("اضغط لسماع هذه الرسالة مرة أخرى")}
-                onPress={() => { void speak(entry.text); }}
-                style={[styles.historyItem, entry.speaker === "أنا" ? styles.historyOwn : styles.historyOther]}
-              >
-                <Text style={[styles.historySpeaker, { textAlign: isArabicUI ? "right" : "left" }]}>{t(entry.speaker)} · {t("اضغط لإعادة النطق")}</Text>
-                <Text style={[styles.historyText, { textAlign: isArabicUI ? "right" : "left" }]}>{entry.text}</Text>
-              </Pressable>
-            ))}
-            <Pressable onPress={() => { setConversation([]); setLastQuestion(""); setConversationHelp(null); }} style={styles.clearHistory}><Text style={styles.smallButtonText}>{t("مسح سجل المحادثة")}</Text></Pressable>
-          </View>
-          ) : null}
+
 
         <View style={styles.profileCard}>
           <Pressable onPress={() => setProfileOpen((value) => !value)} style={[styles.profileHeader, { flexDirection: rowDirection }]}>
