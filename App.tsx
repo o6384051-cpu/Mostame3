@@ -579,21 +579,32 @@ export default function App() {
     if (processingAudioQueueRef.current || isOnline !== true) return;
     processingAudioQueueRef.current = true;
     try {
-      const raw = await AsyncStorage.getItem(AUDIO_QUEUE_KEY);
-      const stored: AudioNote[] = raw ? JSON.parse(raw) : [];
-      const pending = stored.filter((note) => note.status === "pending");
-      if (pending.length === 0) return;
-      let working = stored.map((note) => note.status === "pending" ? { ...note, status: "processing" as const, error: undefined } : note);
-      await persistAudioNotes(working);
-      for (const note of pending) {
+      while (isOnline === true) {
+        const raw = await AsyncStorage.getItem(AUDIO_QUEUE_KEY);
+        const stored: AudioNote[] = raw ? JSON.parse(raw) : [];
+        const nextNote = stored.find((note) => note.status === "pending");
+        if (!nextNote) break;
+
+        await persistAudioNotes(stored.map((note) =>
+          note.id === nextNote.id ? { ...note, status: "processing" as const, error: undefined } : note,
+        ));
+
         try {
-          const text = await transcribeAudioFile(note.uri, note.language || "ar-EG");
-          working = working.map((item) => item.id === note.id ? { ...item, text, status: "done" as const, error: undefined } : item);
+          const text = await transcribeAudioFile(nextNote.uri, nextNote.language || "ar-EG");
+          const latestRaw = await AsyncStorage.getItem(AUDIO_QUEUE_KEY);
+          const latest: AudioNote[] = latestRaw ? JSON.parse(latestRaw) : [];
+          await persistAudioNotes(latest.map((note) =>
+            note.id === nextNote.id ? { ...note, text, status: "done" as const, error: undefined } : note,
+          ));
         } catch (error) {
           const message = error instanceof Error ? error.message : "تعذر تحويل التسجيل الآن.";
-          working = working.map((item) => item.id === note.id ? { ...item, status: "pending" as const, error: message } : item);
+          const latestRaw = await AsyncStorage.getItem(AUDIO_QUEUE_KEY);
+          const latest: AudioNote[] = latestRaw ? JSON.parse(latestRaw) : [];
+          await persistAudioNotes(latest.map((note) =>
+            note.id === nextNote.id ? { ...note, status: "pending" as const, error: message } : note,
+          ));
+          break;
         }
-        await persistAudioNotes(working);
       }
     } catch {
       Alert.alert("تعذرت معالجة التسجيلات", "احتفظ مستمع بالتسجيلات على الهاتف، ويمكن إعادة المحاولة عند توفر الخدمة.");
