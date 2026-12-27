@@ -28,7 +28,7 @@ type SymbolCategory = "people" | "needs" | "feelings" | "places" | "questions" |
 
 const LOCAL_PROFILE_KEY = "mostame3.profile.v1";
 const AUDIO_QUEUE_KEY = "@mostame_audio_queue";
-type AudioNote = { id: string; uri: string; text: string; status: "pending" | "processing" | "done"; createdAt: string; error?: string };
+type AudioNote = { id: string; uri: string; text: string; status: "pending" | "processing" | "done"; createdAt: string; language?: string; error?: string };
 
 type SymbolItem = {
   id: string;
@@ -587,7 +587,7 @@ export default function App() {
       await persistAudioNotes(working);
       for (const note of pending) {
         try {
-          const text = await transcribeAudioFile(note.uri);
+          const text = await transcribeAudioFile(note.uri, note.language || "ar-EG");
           working = working.map((item) => item.id === note.id ? { ...item, text, status: "done" as const, error: undefined } : item);
         } catch (error) {
           const message = error instanceof Error ? error.message : "تعذر تحويل التسجيل الآن.";
@@ -629,7 +629,7 @@ export default function App() {
       recordingRef.current = null;
       setAudioRecording(false);
       if (!uri) throw new Error("Missing recording URI");
-      const note: AudioNote = { id: Date.now().toString(), uri, text: "", status: "pending", createdAt: new Date().toLocaleString("ar-EG") };
+      const note: AudioNote = { id: Date.now().toString(), uri, text: "", status: "pending", createdAt: new Date().toLocaleString("ar-EG"), language: speechLanguage };
       const stored = await AsyncStorage.getItem(AUDIO_QUEUE_KEY);
       let latestNotes = audioNotes;
       if (stored) {
