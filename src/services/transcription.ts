@@ -22,6 +22,7 @@ export async function transcribeAudioFile(uri: string, language = "ar-EG"): Prom
   for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 55000);
+    let retryableFailure = false;
     try {
       const response = await fetch(TRANSCRIPTION_API_URL, {
         method: "POST",
@@ -32,7 +33,8 @@ export async function transcribeAudioFile(uri: string, language = "ar-EG"): Prom
       const result = await response.json().catch(() => ({})) as { text?: string; error?: string };
       if (!response.ok) {
         const message = result.error || "فشل تحويل التسجيل.";
-        if (retryableStatuses.has(response.status) && attempt < retryDelays.length) {
+        retryableFailure = retryableStatuses.has(response.status);
+        if (retryableFailure && attempt < retryDelays.length) {
           await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]));
           continue;
         }
@@ -43,7 +45,8 @@ export async function transcribeAudioFile(uri: string, language = "ar-EG"): Prom
     } catch (error) {
       lastError = error instanceof Error ? error : new Error("تعذر الاتصال بخدمة التحويل.");
       const timedOut = lastError.name === "AbortError";
-      if (attempt < retryDelays.length && (timedOut || !lastError.message.includes("لم يصل نص"))) {
+      const networkFailure = lastError.name === "TypeError";
+      if (attempt < retryDelays.length && (timedOut || retryableFailure || networkFailure)) {
         await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]));
         continue;
       }
