@@ -964,8 +964,8 @@ export default function App() {
             </Pressable>
             <Text style={styles.privacyNote}>{t("لا يحفظ مستمع التسجيلات الصوتية في هذه النسخة. قد تعتمد خدمة تحويل الكلام إلى نص على خدمة التعرف المتاحة في جهازك.")}</Text>
           </View>
-</>
-        
+          </>
+        </>}
         {conversation.length > 0 ? (
           <View style={styles.historyCard}>
             <Text style={[styles.sectionTitle, { textAlign: isArabicUI ? "right" : "left" }]}>{t("سجل المحادثة على هذا الهاتف")}</Text>
