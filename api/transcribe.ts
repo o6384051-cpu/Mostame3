@@ -56,6 +56,7 @@ export default async function handler(req: Request, res: Response) {
     return;
   }
 
+  let upstreamFailureStatus = 502;
   try {
     if (provider === "gemini") {
       const key = process.env.GEMINI_API_KEY;
@@ -83,7 +84,10 @@ export default async function handler(req: Request, res: Response) {
         candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
         error?: { message?: string };
       };
-      if (!response.ok) throw new Error(result.error?.message || "فشل التحويل عبر Gemini.");
+      if (!response.ok) {
+        upstreamFailureStatus = response.status === 429 ? 429 : response.status >= 500 ? 503 : 400;
+        throw new Error(result.error?.message || "فشل التحويل عبر Gemini.");
+      }
       const text = result.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("").trim();
       if (!text) throw new Error("لم يستخرج Gemini نصًا من التسجيل.");
       res.status(200).json({ text, provider });
@@ -107,11 +111,14 @@ export default async function handler(req: Request, res: Response) {
       body: form,
     });
     const result = await response.json() as { text?: string; error?: { message?: string } };
-    if (!response.ok) throw new Error(result.error?.message || "فشل التحويل عبر Whisper.");
+    if (!response.ok) {
+      upstreamFailureStatus = response.status === 429 ? 429 : response.status >= 500 ? 503 : 400;
+      throw new Error(result.error?.message || "فشل التحويل عبر Whisper.");
+    }
     if (!result.text?.trim()) throw new Error("لم يستخرج Whisper نصًا من التسجيل.");
     res.status(200).json({ text: result.text.trim(), provider });
   } catch (error) {
     const message = error instanceof Error ? error.message : "تعذر تحويل التسجيل.";
-    res.status(502).json({ error: message });
+    res.status(upstreamFailureStatus).json({ error: message });
   }
 }
