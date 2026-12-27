@@ -794,14 +794,7 @@ export default function App() {
           <Text style={[styles.welcomeText, { textAlign: isArabicUI ? "right" : "left" }]}>{t("اختر كيف تريد أن تتواصل الآن")}</Text>
         </View>
 
-        <View style={[styles.modeRow, { flexDirection: rowDirection }]}>
-          <Pressable onPress={() => { if (listening) stopListening(); setMode("compose"); }} style={[styles.modeButton, mode === "compose" && styles.modeActive]}>
-            <Text style={[styles.modeText, mode === "compose" && styles.modeTextActive]}>{t("🧩  كوّن جملتك")}</Text>
-          </Pressable>
-          <Pressable onPress={() => { if (listening) stopListening(); setMode("reply"); }} style={[styles.modeButton, mode === "reply" && styles.modeActive]}>
-            <Text style={[styles.modeText, mode === "reply" && styles.modeTextActive]}>{t("💬  رد الطرف الآخر")}</Text>
-          </Pressable>
-        </View>
+        <Text style={[styles.sectionHint, { textAlign: isArabicUI ? "right" : "left", marginBottom: 12 }]}>{t("محادثة واحدة: اكتب أو انطق رسالتك، ودع الطرف الآخر يتحدث أو يكتب هنا.")}</Text>
 
         <View style={styles.languageSelector}>
           <Text style={[styles.languageLabel, { textAlign: isArabicUI ? "right" : "left" }]}>{t("لغة الصوت والاستماع")}</Text>
@@ -816,7 +809,8 @@ export default function App() {
           <Text style={styles.languageHint}>{isArabicUI ? "قد تحتاج إلى تنزيل صوت اللغة من إعدادات تحويل النص إلى كلام، أو تنزيل حزمة التعرف على الكلام من إعدادات الهاتف. دعم النطق منفصل عن دعم الاستماع." : uiLang === "fr" ? "Vous devrez peut-être installer la voix et le pack de reconnaissance dans les réglages du téléphone. La parole et l'écoute sont prises en charge séparément." : uiLang === "es" ? "Puede que debas instalar la voz y el paquete de reconocimiento en los ajustes del teléfono. La voz y la escucha se admiten por separado." : "You may need to install the language voice and recognition pack in phone settings. Speech and listening support are checked separately."}</Text>
         </View>
 
-        {mode === "compose" ? (
+        {<>
+
           <>
             <View style={[styles.sectionHeading, { flexDirection: rowDirection }]}>
               <Text style={styles.sectionTitle}>{t("جملتي")}</Text>
@@ -925,7 +919,8 @@ export default function App() {
               ))}
             </View>
           </>
-        ) : (
+        <>
+
           <View style={styles.listenCard}>
             <Text style={styles.listenIcon}>💬</Text>
             <Text style={styles.listenTitle}>{t("الطرف الآخر يرد الآن")}</Text>
@@ -969,7 +964,8 @@ export default function App() {
             </Pressable>
             <Text style={styles.privacyNote}>{t("لا يحفظ مستمع التسجيلات الصوتية في هذه النسخة. قد تعتمد خدمة تحويل الكلام إلى نص على خدمة التعرف المتاحة في جهازك.")}</Text>
           </View>
-        )}
+</>
+        
         {conversation.length > 0 ? (
           <View style={styles.historyCard}>
             <Text style={[styles.sectionTitle, { textAlign: isArabicUI ? "right" : "left" }]}>{t("سجل المحادثة على هذا الهاتف")}</Text>
