@@ -5,7 +5,7 @@ import * as FileSystem from "expo-file-system/legacy";
 const TRANSCRIPTION_API_URL = process.env.EXPO_PUBLIC_TRANSCRIPTION_API_URL || "";
 const TRANSCRIPTION_PROVIDER = process.env.EXPO_PUBLIC_TRANSCRIPTION_PROVIDER === "gemini" ? "gemini" : "whisper";
 
-export async function transcribeAudioFile(uri: string): Promise<string> {
+export async function transcribeAudioFile(uri: string, language = "ar-EG"): Promise<string> {
   if (!TRANSCRIPTION_API_URL) {
     throw new Error("لم يتم إعداد عنوان خدمة تحويل الصوت إلى نص بعد.");
   }
@@ -18,7 +18,7 @@ export async function transcribeAudioFile(uri: string): Promise<string> {
   const response = await fetch(TRANSCRIPTION_API_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ audioBase64, mimeType, provider: TRANSCRIPTION_PROVIDER }),
+    body: JSON.stringify({ audioBase64, mimeType, provider: TRANSCRIPTION_PROVIDER, language }),
   });
   const result = await response.json() as { text?: string; error?: string };
   if (!response.ok) throw new Error(result.error || "فشل تحويل التسجيل.");
