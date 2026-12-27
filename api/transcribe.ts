@@ -4,7 +4,7 @@ declare const Buffer: { from(value: string, encoding: string): Uint8Array };
 type Request = { method?: string; body?: unknown; headers?: Record<string, string | string[] | undefined> };
 type Response = { status: (code: number) => Response; json: (value: unknown) => void };
 
-const MAX_BASE64_LENGTH = 4_000_000;
+const MAX_BASE64_LENGTH = 3_500_000;
 
 export const config = {
   api: { bodyParser: { sizeLimit: "4mb" } },
@@ -25,8 +25,21 @@ export default async function handler(req: Request, res: Response) {
   const mimeType = body.mimeType || "audio/m4a";
   const provider = body.provider === "gemini" ? "gemini" : "whisper";
 
-  if (!audioBase64 || typeof audioBase64 !== "string" || audioBase64.length > MAX_BASE64_LENGTH) {
-    res.status(413).json({ error: "التسجيل فارغ أو أكبر من الحد المسموح." });
+  if (!audioBase64 || typeof audioBase64 !== "string") {
+    res.status(400).json({ error: "لم يصل ملف صوت صالح." });
+    return;
+  }
+  if (audioBase64.length > MAX_BASE64_LENGTH) {
+    res.status(413).json({ error: "التسجيل أكبر من الحد المسموح. قصّر التسجيل ثم أعد المحاولة." });
+    return;
+  }
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(audioBase64)) {
+    res.status(400).json({ error: "صيغة بيانات التسجيل غير صالحة." });
+    return;
+  }
+  const allowedMimeTypes = new Set(["audio/mp4", "audio/wav", "audio/3gpp", "audio/mpeg", "audio/aac", "audio/ogg"]);
+  if (!allowedMimeTypes.has(mimeType)) {
+    res.status(415).json({ error: "نوع الملف الصوتي غير مدعوم." });
     return;
   }
 
