@@ -20,10 +20,23 @@ export default async function handler(req: Request, res: Response) {
     audioBase64?: string;
     mimeType?: string;
     provider?: "whisper" | "gemini";
+    language?: string;
   };
   const audioBase64 = body.audioBase64;
-  const mimeType = body.mimeType || "audio/m4a";
+  const mimeType = body.mimeType || "audio/mp4";
   const provider = body.provider === "gemini" ? "gemini" : "whisper";
+  const language = body.language || "ar-EG";
+  const languageSettings: Record<string, { code: string; instruction: string }> = {
+    "ar-EG": { code: "ar", instruction: "فرّغ التسجيل الصوتي إلى نص كما نُطق باللهجة المصرية، دون مقدمات أو تعليقات. أعد النص فقط." },
+    "en-US": { code: "en", instruction: "Transcribe the spoken audio accurately in English. Return only the transcript, without introductions or comments." },
+    "fr-FR": { code: "fr", instruction: "Transcrivez fidèlement l’audio en français. Retournez uniquement la transcription, sans introduction ni commentaire." },
+    "es-ES": { code: "es", instruction: "Transcribe el audio fielmente en español. Devuelve solo la transcripción, sin introducciones ni comentarios." },
+  };
+  const selectedLanguage = languageSettings[language];
+  if (!selectedLanguage) {
+    res.status(400).json({ error: "لغة التسجيل غير مدعومة." });
+    return;
+  }
 
   if (!audioBase64 || typeof audioBase64 !== "string") {
     res.status(400).json({ error: "لم يصل ملف صوت صالح." });
@@ -58,7 +71,7 @@ export default async function handler(req: Request, res: Response) {
           body: JSON.stringify({
             contents: [{
               parts: [
-                { text: "فرّغ التسجيل الصوتي إلى نص كما نُطق باللهجة المصرية، دون مقدمات أو تعليقات. أعد النص فقط." },
+                { text: selectedLanguage.instruction },
                 { inlineData: { mimeType, data: audioBase64 } },
               ],
             }],
@@ -86,8 +99,8 @@ export default async function handler(req: Request, res: Response) {
     const form = new FormData();
     form.append("file", new Blob([Uint8Array.from(bytes)], { type: mimeType }), mimeType.includes("wav") ? "recording.wav" : "recording.m4a");
     form.append("model", "whisper-1");
-    form.append("language", "ar");
-    form.append("prompt", "تسجيل صوتي باللهجة المصرية العامية في مصر.");
+    form.append("language", selectedLanguage.code);
+    if (language === "ar-EG") form.append("prompt", "تسجيل صوتي باللهجة المصرية العامية في مصر.");
     const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}` },
