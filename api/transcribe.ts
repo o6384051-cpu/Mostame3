@@ -61,7 +61,7 @@ export default async function handler(req: Request, res: Response) {
     if (provider === "gemini") {
       const key = process.env.GEMINI_API_KEY;
       if (!key) {
-        res.status(503).json({ error: "خدمة Gemini غير مهيأة على الخادم." });
+        res.status(424).json({ error: "خدمة Gemini غير مهيأة على الخادم. أضف GEMINI_API_KEY في إعدادات Vercel." });
         return;
       }
       const response = await fetch(
@@ -96,7 +96,7 @@ export default async function handler(req: Request, res: Response) {
 
     const key = process.env.OPENAI_API_KEY;
     if (!key) {
-      res.status(503).json({ error: "خدمة Whisper غير مهيأة على الخادم." });
+      res.status(424).json({ error: "خدمة Whisper غير مهيأة على الخادم. أضف OPENAI_API_KEY في إعدادات Vercel." });
       return;
     }
     const bytes = Buffer.from(audioBase64, "base64");
