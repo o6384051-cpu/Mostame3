@@ -53,7 +53,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
         env:
-          EXPO_PUBLIC_TRANSCRIPTION_API_URL: https://mostame3-transcription-o6384051-cpuosama.vercel.app/api/transcribe
+          EXPO_PUBLIC_TRANSCRIPTION_API_URL: https://mostame3-transcription.vercel.app/api/transcribe
           EXPO_PUBLIC_TRANSCRIPTION_PROVIDER: gemini
 
       - name: Upload APK
