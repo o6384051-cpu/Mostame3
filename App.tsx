@@ -717,10 +717,8 @@ export default function App() {
         Alert.alert(t("إذن الميكروفون مطلوب"), t("اسمح لتطبيق مستمع باستخدام الميكروفون والتعرف على الكلام."));
         return;
       }
-      if (languageCheckDone && !recognitionLanguageAvailable) {
-        Alert.alert(t("لغة الاستماع غير مدعومة"), t("خدمة التعرف على الكلام في الهاتف لا تعلن دعم هذه اللغة. جرّب تثبيت حزمة اللغة أو اختيار لغة أخرى."));
-        return;
-      }
+      // Locale lists can omit languages that the device recognizer can still handle online.
+      // Try the selected language and let the recognition service report a real runtime error.
       setTranscript("");
       setSpokenMatches([]);
       setConversationHelp(null);
